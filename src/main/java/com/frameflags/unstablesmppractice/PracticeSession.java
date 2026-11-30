@@ -75,7 +75,7 @@ public final class PracticeSession {
             Box everything = new Box(-30_000_000, -64, -30_000_000, 30_000_000, 320, 30_000_000);
             for (ServerWorld world : server.getWorlds()) {
                 for (HostileEntity hostile : world.getEntitiesByClass(HostileEntity.class, everything,
-                        entity -> !entity.getScoreboardTags().contains(SoldierFactory.SOLDIER_TAG))) {
+                        entity -> !entity.getCommandTags().contains(SoldierFactory.SOLDIER_TAG))) {
                     hostile.discard();
                 }
             }
@@ -100,7 +100,7 @@ public final class PracticeSession {
 
         Iterator<UUID> iterator = soldiers.iterator();
         while (iterator.hasNext()) {
-            Entity soldier = server.getEntity(iterator.next());
+            Entity soldier = player.getServerWorld().getEntity(iterator.next());
             if (soldier == null || !soldier.isAlive()) {
                 iterator.remove();
             }
