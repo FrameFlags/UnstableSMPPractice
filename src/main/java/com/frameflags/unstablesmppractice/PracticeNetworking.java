@@ -35,18 +35,19 @@ public final class PracticeNetworking {
     }
 
     /** Sent when every tracked soldier is dead. */
-    public record WinPayload(int levelId, int ticks) implements CustomPayload {
+    public record WinPayload(int levelId, String kitId, int ticks) implements CustomPayload {
         public static final Id<WinPayload> ID =
                 new Id<>(Identifier.of(UnstableSMPPractice.MOD_ID, "win"));
         public static final PacketCodec<PacketByteBuf, WinPayload> CODEC =
                 PacketCodec.of(WinPayload::write, WinPayload::read);
 
         private static WinPayload read(PacketByteBuf buf) {
-            return new WinPayload(buf.readInt(), buf.readInt());
+            return new WinPayload(buf.readInt(), buf.readString(64), buf.readInt());
         }
 
         private void write(PacketByteBuf buf) {
             buf.writeInt(levelId);
+            buf.writeString(kitId);
             buf.writeInt(ticks);
         }
 

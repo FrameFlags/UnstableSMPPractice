@@ -23,13 +23,15 @@ public final class PracticeSession {
 
     private final ServerPlayerEntity player;
     private final int levelId;
+    private final String kitId;
     private final Set<UUID> soldiers = new HashSet<>();
     private int ticks;
     private boolean finished;
 
-    private PracticeSession(ServerPlayerEntity player, int levelId) {
+    private PracticeSession(ServerPlayerEntity player, int levelId, String kitId) {
         this.player = player;
         this.levelId = levelId;
+        this.kitId = kitId;
     }
 
     public static void start(ServerPlayerEntity player, int levelId, String kitId) {
@@ -45,7 +47,7 @@ public final class PracticeSession {
         player.teleport(world, ArenaManager.CENTER_X, ArenaManager.FLOOR_Y + 1, ArenaManager.CENTER_Z, 0.0f, 0.0f);
         SoldierFactory.applyKit(player, kit);
 
-        PracticeSession session = new PracticeSession(player, levelId);
+        PracticeSession session = new PracticeSession(player, levelId, kitId);
         session.spawn(world, level);
         SESSIONS.put(player.getUuid(), session);
 
@@ -108,7 +110,7 @@ public final class PracticeSession {
 
         if (soldiers.isEmpty()) {
             finished = true;
-            ServerPlayNetworking.send(player, new PracticeNetworking.WinPayload(levelId, ticks));
+            ServerPlayNetworking.send(player, new PracticeNetworking.WinPayload(levelId, kitId, ticks));
             UnstableSMPPractice.LOGGER.info("USP_SESSION_WIN: level={} ticks={} seconds={}",
                     levelId, ticks, String.format("%.2f", ticks / 20.0));
         }

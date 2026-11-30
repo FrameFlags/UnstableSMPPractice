@@ -12,11 +12,13 @@ import net.minecraft.text.Text;
 @Environment(EnvType.CLIENT)
 public final class WinScreen extends Screen {
     private final int levelId;
+    private final String kitId;
     private final int ticks;
 
-    public WinScreen(int levelId, int ticks) {
+    public WinScreen(int levelId, String kitId, int ticks) {
         super(Text.literal("Victory!"));
         this.levelId = levelId;
+        this.kitId = kitId;
         this.ticks = ticks;
     }
 
@@ -63,9 +65,8 @@ public final class WinScreen extends Screen {
         if (client == null || client.world == null) {
             return;
         }
-        // Reuse the kit currently equipped by starting through the level menu's
-        // default kit; the server validates the id.
-        ClientPlayNetworking.send(new PracticeNetworking.StartLevelPayload(targetLevel, "law_chunky"));
+        // Preserve the kit the player actually chose for this run.
+        ClientPlayNetworking.send(new PracticeNetworking.StartLevelPayload(targetLevel, kitId));
         client.setScreen(null);
     }
 

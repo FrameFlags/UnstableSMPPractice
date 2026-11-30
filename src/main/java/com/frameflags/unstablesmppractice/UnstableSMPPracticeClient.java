@@ -34,6 +34,6 @@ public final class UnstableSMPPracticeClient implements net.fabricmc.api.ClientM
 
         ClientPlayNetworking.registerGlobalReceiver(PracticeNetworking.WinPayload.ID,
                 (payload, context) -> context.client().execute(() ->
-                        context.client().setScreen(new WinScreen(payload.levelId(), payload.ticks()))));
+                        context.client().setScreen(new WinScreen(payload.levelId(), payload.kitId(), payload.ticks()))));
     }
 }
