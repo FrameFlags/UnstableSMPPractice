@@ -3,7 +3,7 @@ package com.frameflags.unstablesmppractice;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.util.Identifier;
 
@@ -16,18 +16,17 @@ public final class PracticeNetworking {
     public record StartLevelPayload(int levelId, String kitId) implements CustomPayload {
         public static final Id<StartLevelPayload> ID =
                 new Id<>(Identifier.of(UnstableSMPPractice.MOD_ID, "start_level"));
-        public static final StreamCodec<PacketByteBuf, StartLevelPayload> CODEC = new StreamCodec<>() {
-            @Override
-            public StartLevelPayload decode(PacketByteBuf buf) {
-                return new StartLevelPayload(buf.readInt(), buf.readString(64));
-            }
+        public static final PacketCodec<PacketByteBuf, StartLevelPayload> CODEC =
+                PacketCodec.of(StartLevelPayload::write, StartLevelPayload::read);
 
-            @Override
-            public void encode(PacketByteBuf buf, StartLevelPayload payload) {
-                buf.writeInt(payload.levelId);
-                buf.writeString(payload.kitId);
-            }
-        };
+        private static StartLevelPayload read(PacketByteBuf buf) {
+            return new StartLevelPayload(buf.readInt(), buf.readString(64));
+        }
+
+        private void write(PacketByteBuf buf) {
+            buf.writeInt(levelId);
+            buf.writeString(kitId);
+        }
 
         @Override
         public Id<? extends CustomPayload> getId() {
@@ -39,18 +38,17 @@ public final class PracticeNetworking {
     public record WinPayload(int levelId, int ticks) implements CustomPayload {
         public static final Id<WinPayload> ID =
                 new Id<>(Identifier.of(UnstableSMPPractice.MOD_ID, "win"));
-        public static final StreamCodec<PacketByteBuf, WinPayload> CODEC = new StreamCodec<>() {
-            @Override
-            public WinPayload decode(PacketByteBuf buf) {
-                return new WinPayload(buf.readInt(), buf.readInt());
-            }
+        public static final PacketCodec<PacketByteBuf, WinPayload> CODEC =
+                PacketCodec.of(WinPayload::write, WinPayload::read);
 
-            @Override
-            public void encode(PacketByteBuf buf, WinPayload payload) {
-                buf.writeInt(payload.levelId);
-                buf.writeInt(payload.ticks);
-            }
-        };
+        private static WinPayload read(PacketByteBuf buf) {
+            return new WinPayload(buf.readInt(), buf.readInt());
+        }
+
+        private void write(PacketByteBuf buf) {
+            buf.writeInt(levelId);
+            buf.writeInt(ticks);
+        }
 
         @Override
         public Id<? extends CustomPayload> getId() {
