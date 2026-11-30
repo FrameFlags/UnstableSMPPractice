@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "unstablesmppractice",
+  "version": "${version}",
+  "name": "Unstable SMP Practice",
+  "description": "Singleplayer level-select PvP practice: fight LAW soldiers, choose a kit, clear the arena.",
+  "authors": [
+    "FrameFlags"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.frameflags.unstablesmppractice.UnstableSMPPractice"
+    ],
+    "client": [
+      "com.frameflags.unstablesmppractice.UnstableSMPPracticeClient"
+    ]
+  },
+  "mixins": [
+    "unstablesmppractice.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

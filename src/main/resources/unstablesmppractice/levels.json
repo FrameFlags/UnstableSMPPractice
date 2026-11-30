@@ -1,0 +1,14 @@
+{
+  "levels": [
+    { "id": 1, "name": "First Blood", "description": "Fight 1 LAW soldier in law gear.", "waves": [{ "kind": "normal", "count": 1 }] },
+    { "id": 2, "name": "High Rank", "description": "Fight 1 high-ranked LAW soldier.", "waves": [{ "kind": "elite", "count": 1 }] },
+    { "id": 3, "name": "Ten Against One", "description": "Fight 10 LAW soldiers.", "waves": [{ "kind": "normal", "count": 10 }] },
+    { "id": 4, "name": "Elite Five", "description": "Fight 5 high-ranked LAW soldiers.", "waves": [{ "kind": "elite", "count": 5 }] },
+    { "id": 5, "name": "Escort", "description": "5 soldiers guard 1 high-ranked commander.", "waves": [{ "kind": "normal", "count": 5 }, { "kind": "elite", "count": 1 }] },
+    { "id": 6, "name": "Double Command", "description": "10 soldiers with 2 high-ranked commanders.", "waves": [{ "kind": "normal", "count": 10 }, { "kind": "elite", "count": 2 }] },
+    { "id": 7, "name": "Swarm", "description": "Fight 25 LAW soldiers.", "waves": [{ "kind": "normal", "count": 25 }] },
+    { "id": 8, "name": "Law Enforcement", "description": "20 soldiers and 5 high-ranked soldiers.", "waves": [{ "kind": "normal", "count": 20 }, { "kind": "elite", "count": 5 }] },
+    { "id": 9, "name": "Null Encounter", "description": "A null entity with 10 LAW soldiers.", "waves": [{ "kind": "null", "count": 1 }, { "kind": "normal", "count": 10 }] },
+    { "id": 10, "name": "Final Law Battle", "description": "50 soldiers, 10 high-ranked soldiers and the LAW leader.", "waves": [{ "kind": "normal", "count": 50 }, { "kind": "elite", "count": 10 }, { "kind": "null", "count": 1 }] }
+  ]
+}
