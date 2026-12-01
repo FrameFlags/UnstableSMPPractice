@@ -55,7 +55,7 @@ public final class WinScreen extends Screen {
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Level Select"),
                 button -> {
                     if (this.client != null) {
-                        this.client.setScreen(new MapSelectScreen());
+                        this.client.setScreen(new FightTypeScreen());
                     }
                 })
                 .dimensions(center + 5, y + 76, 145, 30)

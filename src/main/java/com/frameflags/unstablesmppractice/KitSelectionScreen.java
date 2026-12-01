@@ -11,39 +11,43 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
 @Environment(EnvType.CLIENT)
-public final class GearSelectScreen extends Screen {
-    public static int selectedMap = 0;
-    private int selectedKit = 0;
-    private String status = "Pick your gear, then START FIGHT.";
+public final class KitSelectionScreen extends Screen {
+    private final BattleConfiguration config;
+    private String selectedKit = null;
+    private String status = "Select your kit.";
 
-    public GearSelectScreen() {
-        super(Text.literal("Unstable SMP Practice - Select Gear"));
+    public KitSelectionScreen(BattleConfiguration config) {
+        super(Text.literal("Unstable SMP Practice - Select Kit"));
+        this.config = config;
+        // Pre-select first kit if available
+        if (PracticeContent.kits().iterator().hasNext()) {
+            selectedKit = PracticeContent.kits().iterator().next().id;
+        }
     }
 
     @Override
     protected void init() {
-        int rowHeight = 24;
         int listWidth = 340;
         int listX = (this.width - listWidth) / 2;
         int startY = 40;
+        int rowHeight = 24;
 
-        // Map info header
+        // Header
         this.addDrawableChild(ButtonWidget.builder(
-                Text.literal("Map: " + MapSelectScreen.MAP_NAMES.get(selectedMap)),
+                Text.literal("Fight: " + config.fightType().displayName + " | Mode: " + config.mode().displayName),
                 button -> {})
                 .dimensions(listX, startY - 28, listWidth, 20)
                 .build());
 
-        // Vertical list of kits.
         int index = 0;
         for (ContentData.KitDef kit : PracticeContent.kits()) {
-            final int kitIndex = index;
+            final String kitId = kit.id;
             int y = startY + index * (rowHeight + 4);
             this.addDrawableChild(ButtonWidget.builder(
-                    Text.literal(kit.name + "  -  " + kit.id),
+                    Text.literal(kit.name),
                     button -> {
-                        selectedKit = kitIndex;
-                        status = "Selected gear: " + kit.name;
+                        selectedKit = kitId;
+                        status = "Selected kit: " + kit.name;
                     })
                     .dimensions(listX + 24, y, listWidth - 24, rowHeight)
                     .build());
@@ -56,10 +60,10 @@ public final class GearSelectScreen extends Screen {
                 .dimensions(listX, btnY, listWidth, 30)
                 .build());
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Back to Map Select"),
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Back"),
                 button -> {
                     if (this.client != null) {
-                        this.client.setScreen(new MapSelectScreen());
+                        this.client.setScreen(new FightModeScreen(config.fightType()));
                     }
                 })
                 .dimensions(listX, btnY + 38, listWidth / 2 - 4, 24)
@@ -78,21 +82,26 @@ public final class GearSelectScreen extends Screen {
     }
 
     private void startFight() {
-        MinecraftClient client = this.client;
-        ContentData.KitDef kit = orderedKit(selectedKit);
-        if (kit == null) {
-            status = "Choose gear first.";
+        if (selectedKit == null) {
+            status = "Choose a kit first.";
             return;
         }
 
+        MinecraftClient client = this.client;
+        BattleConfiguration finalConfig = new BattleConfiguration(config.fightType(), config.mode(), selectedKit);
+
         if (client != null && client.world != null) {
+            // World already loaded: send the packet directly.
             ClientPlayNetworking.send(new PracticeNetworking.StartLevelPayload(
-                    selectedMap + 1, selectedMap, kit.id));
+                    finalConfig.mode().ordinal() + 1,
+                    finalConfig.fightType().ordinal(),
+                    finalConfig.kitId()));
             client.setScreen(null);
         } else {
-            UnstableSMPPracticeClient.pendingLevel = selectedMap + 1;
-            UnstableSMPPracticeClient.pendingMap = selectedMap;
-            UnstableSMPPracticeClient.pendingKit = kit.id;
+            // No world loaded: store pending and redirect to world select.
+            UnstableSMPPracticeClient.pendingFightType = finalConfig.fightType();
+            UnstableSMPPracticeClient.pendingMode = finalConfig.mode();
+            UnstableSMPPracticeClient.pendingKit = finalConfig.kitId();
             UnstableSMPPracticeClient.pendingFight = true;
             UnstableSMPPracticeClient.allowWorldSelect = true;
             if (client != null) {
@@ -100,16 +109,6 @@ public final class GearSelectScreen extends Screen {
             }
             status = "Select or create a world, then click Play. The fight starts automatically.";
         }
-    }
-
-    private static ContentData.KitDef orderedKit(int index) {
-        int i = 0;
-        for (ContentData.KitDef kit : PracticeContent.kits()) {
-            if (i++ == index) {
-                return kit;
-            }
-        }
-        return null;
     }
 
     @Override

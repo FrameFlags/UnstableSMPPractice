@@ -9,58 +9,42 @@ import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
-import java.util.Arrays;
-import java.util.List;
-
 @Environment(EnvType.CLIENT)
-public final class MapSelectScreen extends Screen {
-    private int selectedMap = 0;
-    private String status = "Select a map to fight in.";
+public final class FightTypeScreen extends Screen {
+    private FightType selected = FightType.LAW_FIGHT;
+    private String status = "Select a fight type.";
 
-    public static final List<String> MAP_NAMES = Arrays.asList(
-            "Default Arena",
-            "Nether Arena",
-            "End Arena"
-    );
-
-    public static final List<String> MAP_DESCRIPTIONS = Arrays.asList(
-            "Stone brick arena with cobblestone walls.",
-            "Netherrack floor with nether brick walls.",
-            "End stone floor with purpur walls."
-    );
-
-    public MapSelectScreen() {
-        super(Text.literal("Unstable SMP Practice - Select Map"));
+    public FightTypeScreen() {
+        super(Text.literal("Unstable SMP Practice - Select Fight"));
     }
 
     @Override
     protected void init() {
-        int rowHeight = 30;
         int listWidth = 340;
         int listX = (this.width - listWidth) / 2;
         int startY = 40;
+        int rowHeight = 30;
 
         int index = 0;
-        for (String mapName : MAP_NAMES) {
-            final int mapIndex = index;
+        for (FightType type : FightType.values()) {
+            final FightType t = type;
             int y = startY + index * (rowHeight + 4);
             this.addDrawableChild(ButtonWidget.builder(
-                    Text.literal((index + 1) + ". " + mapName + "  -  " + MAP_DESCRIPTIONS.get(index)),
+                    Text.literal(type.displayName + "  -  " + type.description),
                     button -> {
-                        selectedMap = mapIndex;
-                        status = "Selected: " + mapName;
+                        selected = t;
+                        status = "Selected: " + t.displayName;
                     })
                     .dimensions(listX + 24, y, listWidth - 24, rowHeight)
                     .build());
             index++;
         }
 
-        int btnY = startY + MAP_NAMES.size() * (rowHeight + 4) + 8;
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("NEXT (Pick Gear)"),
+        int btnY = startY + FightType.values().length * (rowHeight + 4) + 8;
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("NEXT (Select Mode)"),
                 button -> {
-                    GearSelectScreen.selectedMap = selectedMap;
                     if (this.client != null) {
-                        this.client.setScreen(new GearSelectScreen());
+                        this.client.setScreen(new FightModeScreen(selected));
                     }
                 })
                 .dimensions(listX, btnY, listWidth, 30)
@@ -97,14 +81,16 @@ public final class MapSelectScreen extends Screen {
         int listWidth = 340;
         int listX = (this.width - listWidth) / 2;
         int startY = 40;
-        int[] colors = {0x55FF55, 0xFF5500, 0xAAAAFF};
-        for (int i = 0; i < MAP_NAMES.size(); i++) {
-            int y = startY + i * (rowHeight + 4);
+        int[] colors = {0x55FF55, 0xFF5500};
+        int index = 0;
+        for (FightType type : FightType.values()) {
+            int y = startY + index * (rowHeight + 4);
             context.fill(listX, y, listX + 20, y + rowHeight, 0xFF333333);
-            context.fill(listX + 2, y + 2, listX + 18, y + rowHeight - 2, colors[i] | 0xFF000000);
-            String num = String.valueOf(i + 1);
-            context.drawTextWithShadow(this.textRenderer, Text.literal(num),
-                    listX + 10 - this.textRenderer.getWidth(num) / 2, y + 11, 0xFFFFFF);
+            context.fill(listX + 2, y + 2, listX + 18, y + rowHeight - 2, colors[index % colors.length] | 0xFF000000);
+            String initial = type.displayName.substring(0, 1).toUpperCase();
+            context.drawTextWithShadow(this.textRenderer, Text.literal(initial),
+                    listX + 10 - this.textRenderer.getWidth(initial) / 2, y + 11, 0xFFFFFF);
+            index++;
         }
 
         context.drawTextWithShadow(this.textRenderer, Text.literal(status),
