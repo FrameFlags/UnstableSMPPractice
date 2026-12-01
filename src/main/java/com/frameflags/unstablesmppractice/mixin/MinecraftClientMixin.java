@@ -1,6 +1,6 @@
 package com.frameflags.unstablesmppractice.mixin;
 
-import com.frameflags.unstablesmppractice.LevelSelectScreen;
+import com.frameflags.unstablesmppractice.MapSelectScreen;
 import com.frameflags.unstablesmppractice.UnstableSMPPracticeClient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
@@ -21,7 +21,7 @@ public abstract class MinecraftClientMixin {
         }
         if (screen instanceof SelectWorldScreen) {
             ci.cancel();
-            MinecraftClient.getInstance().setScreen(new LevelSelectScreen());
+            MinecraftClient.getInstance().setScreen(new MapSelectScreen());
         }
     }
 }

@@ -13,18 +13,19 @@ public final class PracticeNetworking {
     }
 
     /** Sent by the level-select screen after the player picks a level and a kit. */
-    public record StartLevelPayload(int levelId, String kitId) implements CustomPayload {
+    public record StartLevelPayload(int levelId, int mapId, String kitId) implements CustomPayload {
         public static final Id<StartLevelPayload> ID =
                 new Id<>(Identifier.of(UnstableSMPPractice.MOD_ID, "start_level"));
         public static final PacketCodec<PacketByteBuf, StartLevelPayload> CODEC =
                 PacketCodec.of(StartLevelPayload::write, StartLevelPayload::read);
 
         private static StartLevelPayload read(PacketByteBuf buf) {
-            return new StartLevelPayload(buf.readInt(), buf.readString(64));
+            return new StartLevelPayload(buf.readInt(), buf.readInt(), buf.readString(64));
         }
 
         private void write(PacketByteBuf buf) {
             buf.writeInt(levelId);
+            buf.writeInt(mapId);
             buf.writeString(kitId);
         }
 
@@ -35,18 +36,19 @@ public final class PracticeNetworking {
     }
 
     /** Sent when every tracked soldier is dead. */
-    public record WinPayload(int levelId, String kitId, int ticks) implements CustomPayload {
+    public record WinPayload(int levelId, int mapId, String kitId, int ticks) implements CustomPayload {
         public static final Id<WinPayload> ID =
                 new Id<>(Identifier.of(UnstableSMPPractice.MOD_ID, "win"));
         public static final PacketCodec<PacketByteBuf, WinPayload> CODEC =
                 PacketCodec.of(WinPayload::write, WinPayload::read);
 
         private static WinPayload read(PacketByteBuf buf) {
-            return new WinPayload(buf.readInt(), buf.readString(64), buf.readInt());
+            return new WinPayload(buf.readInt(), buf.readInt(), buf.readString(64), buf.readInt());
         }
 
         private void write(PacketByteBuf buf) {
             buf.writeInt(levelId);
+            buf.writeInt(mapId);
             buf.writeString(kitId);
             buf.writeInt(ticks);
         }
@@ -63,6 +65,6 @@ public final class PracticeNetworking {
 
         ServerPlayNetworking.registerGlobalReceiver(StartLevelPayload.ID, (payload, context) ->
                 context.server().execute(() ->
-                        PracticeSession.start(context.player(), payload.levelId(), payload.kitId())));
+                        PracticeSession.start(context.player(), payload.levelId(), payload.mapId(), payload.kitId())));
     }
 }

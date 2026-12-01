@@ -17,6 +17,7 @@ public final class UnstableSMPPracticeClient implements net.fabricmc.api.ClientM
 
     // Pending fight: stored when START FIGHT is clicked without a loaded world.
     public static int pendingLevel = -1;
+    public static int pendingMap = 0;
     public static String pendingKit = null;
     public static boolean pendingFight = false;
 
@@ -31,15 +32,16 @@ public final class UnstableSMPPracticeClient implements net.fabricmc.api.ClientM
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (MENU_KEY.wasPressed()) {
                 if (client.currentScreen == null) {
-                    client.setScreen(new LevelSelectScreen());
+                    client.setScreen(new MapSelectScreen());
                 }
             }
 
             // Auto-start a pending fight once a world is loaded.
             if (pendingFight && client.world != null && client.player != null) {
-                ClientPlayNetworking.send(new PracticeNetworking.StartLevelPayload(pendingLevel, pendingKit));
+                ClientPlayNetworking.send(new PracticeNetworking.StartLevelPayload(pendingLevel, pendingMap, pendingKit));
                 pendingFight = false;
                 pendingLevel = -1;
+                pendingMap = 0;
                 pendingKit = null;
                 client.setScreen(null);
             }
@@ -47,6 +49,6 @@ public final class UnstableSMPPracticeClient implements net.fabricmc.api.ClientM
 
         ClientPlayNetworking.registerGlobalReceiver(PracticeNetworking.WinPayload.ID,
                 (payload, context) -> context.client().execute(() ->
-                        context.client().setScreen(new WinScreen(payload.levelId(), payload.kitId(), payload.ticks()))));
+                        context.client().setScreen(new WinScreen(payload.levelId(), payload.mapId(), payload.kitId(), payload.ticks()))));
     }
 }

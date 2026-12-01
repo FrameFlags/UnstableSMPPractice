@@ -12,12 +12,14 @@ import net.minecraft.text.Text;
 @Environment(EnvType.CLIENT)
 public final class WinScreen extends Screen {
     private final int levelId;
+    private final int mapId;
     private final String kitId;
     private final int ticks;
 
-    public WinScreen(int levelId, String kitId, int ticks) {
+    public WinScreen(int levelId, int mapId, String kitId, int ticks) {
         super(Text.literal("Victory!"));
         this.levelId = levelId;
+        this.mapId = mapId;
         this.kitId = kitId;
         this.ticks = ticks;
     }
@@ -53,7 +55,7 @@ public final class WinScreen extends Screen {
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Level Select"),
                 button -> {
                     if (this.client != null) {
-                        this.client.setScreen(new LevelSelectScreen());
+                        this.client.setScreen(new MapSelectScreen());
                     }
                 })
                 .dimensions(center + 5, y + 76, 145, 30)
@@ -66,7 +68,7 @@ public final class WinScreen extends Screen {
             return;
         }
         // Preserve the kit the player actually chose for this run.
-        ClientPlayNetworking.send(new PracticeNetworking.StartLevelPayload(targetLevel, kitId));
+        ClientPlayNetworking.send(new PracticeNetworking.StartLevelPayload(targetLevel, mapId, kitId));
         client.setScreen(null);
     }
 
