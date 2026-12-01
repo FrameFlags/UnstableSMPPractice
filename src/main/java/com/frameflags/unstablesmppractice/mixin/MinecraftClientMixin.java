@@ -4,6 +4,7 @@ import com.frameflags.unstablesmppractice.LevelSelectScreen;
 import com.frameflags.unstablesmppractice.UnstableSMPPracticeClient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,7 +19,7 @@ public abstract class MinecraftClientMixin {
             UnstableSMPPracticeClient.allowWorldSelect = false;
             return;
         }
-        if (screen != null && screen.getClass().getName().endsWith("SelectWorldScreen")) {
+        if (screen instanceof SelectWorldScreen) {
             ci.cancel();
             MinecraftClient.getInstance().setScreen(new LevelSelectScreen());
         }
