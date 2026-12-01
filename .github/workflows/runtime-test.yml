@@ -59,15 +59,16 @@ jobs:
           else
             TAIL_LOG=$(cat usp.log)
           fi
-          echo "$TAIL_LOG" | grep 'USP_TEST_RESULT:' || true
+          echo "$TAIL_LOG" > /tmp/tail_log.txt
+          grep 'USP_TEST_RESULT:' /tmp/tail_log.txt || true
           if [ "${{ matrix.control }}" = "negative" ]; then
-            if echo "$TAIL_LOG" | grep -q 'USP_TEST_RESULT:'; then
+            if grep -q 'USP_TEST_RESULT:' /tmp/tail_log.txt; then
               echo "FAIL: marker present in negative control"
               exit 1
             fi
             echo "PASS: no marker without the mod"
           else
-            echo "$TAIL_LOG" | grep -q "USP_TEST_RESULT: PASS product=true variant=1.21.1-fabric"
+            grep -q "USP_TEST_RESULT: PASS product=true variant=1.21.1-fabric" /tmp/tail_log.txt
             echo "PASS: mod loaded and marker emitted"
           fi
       - uses: actions/upload-artifact@v4
