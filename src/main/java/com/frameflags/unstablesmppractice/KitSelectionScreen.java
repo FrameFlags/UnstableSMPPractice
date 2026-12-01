@@ -90,24 +90,38 @@ public final class KitSelectionScreen extends Screen {
         MinecraftClient client = this.client;
         BattleConfiguration finalConfig = new BattleConfiguration(config.fightType(), config.mode(), selectedKit);
 
-        if (client != null && client.world != null) {
+        // Store pending fight so it auto-starts when the world loads
+        UnstableSMPPracticeClient.pendingFightType = finalConfig.fightType();
+        UnstableSMPPracticeClient.pendingMode = finalConfig.mode();
+        UnstableSMPPracticeClient.pendingKit = finalConfig.kitId();
+        UnstableSMPPracticeClient.pendingFight = true;
+
+        if (client != null && client.level != null) {
             // World already loaded: send the packet directly.
             ClientPlayNetworking.send(new PracticeNetworking.StartLevelPayload(
                     finalConfig.mode().ordinal() + 1,
                     finalConfig.fightType().ordinal(),
                     finalConfig.kitId()));
+            UnstableSMPPracticeClient.pendingFight = false;
             client.setScreen(null);
         } else {
-            // No world loaded: store pending and redirect to world select.
-            UnstableSMPPracticeClient.pendingFightType = finalConfig.fightType();
-            UnstableSMPPracticeClient.pendingMode = finalConfig.mode();
-            UnstableSMPPracticeClient.pendingKit = finalConfig.kitId();
-            UnstableSMPPracticeClient.pendingFight = true;
-            UnstableSMPPracticeClient.allowWorldSelect = true;
-            if (client != null) {
-                client.setScreen(new SelectWorldScreen(this));
-            }
-            status = "Select or create a world, then click Play. The fight starts automatically.";
+            // No world loaded: extract and load the law fight world template.
+            status = "Loading fight world...";
+            new Thread(() -> {
+                boolean ok = WorldTemplateManager.ensureLawFightWorld();
+                if (client != null) {
+                    client.execute(() -> {
+                        if (ok) {
+                            WorldTemplateManager.loadLawFightWorld();
+                        } else {
+                            // Fallback: show world select so user can pick/create a world
+                            UnstableSMPPracticeClient.allowWorldSelect = true;
+                            client.setScreen(new SelectWorldScreen(this));
+                            status = "Failed to load fight world. Select or create a world manually.";
+                        }
+                    });
+                }
+            }, "usp-world-loader").start();
         }
     }
 

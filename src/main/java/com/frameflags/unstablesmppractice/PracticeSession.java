@@ -45,12 +45,46 @@ public final class PracticeSession {
         }
 
         ServerWorld world = player.getServerWorld();
-        ArenaManager.prepare(world, mapId);
-        player.teleport(world, ArenaManager.CENTER_X, ArenaManager.FLOOR_Y + 1, ArenaManager.CENTER_Z, 0.0f, 0.0f);
+        boolean isBundledFightWorld = world.getServer().getSaveProperties().getLevelName().contains("UnstableSMP_LawFight");
+
+        double playerX, playerY, playerZ, botBaseX, botBaseZ, botY;
+        if (isBundledFightWorld) {
+            // Use the world's spawn point as the arena center for bundled maps
+            int spawnX = world.getLevelData().getSpawnPos().getX();
+            int spawnY = world.getLevelData().getSpawnPos().getY();
+            int spawnZ = world.getLevelData().getSpawnPos().getZ();
+            // Find a safe Y at spawn
+            int safeY = spawnY;
+            net.minecraft.core.BlockPos.MutableBlockPos check = new net.minecraft.core.BlockPos.MutableBlockPos(spawnX, spawnY, spawnZ);
+            // Search upward for air
+            for (int y = spawnY; y < spawnY + 60; y++) {
+                check.set(spawnX, y, spawnZ);
+                if (world.getBlockState(check).isAir() && world.getBlockState(check.above()).isAir()) {
+                    safeY = y;
+                    break;
+                }
+            }
+            playerX = spawnX + 0.5;
+            playerY = safeY;
+            playerZ = spawnZ - 8.0;
+            botBaseX = spawnX + 0.5;
+            botBaseZ = spawnZ + 8.0;
+            botY = safeY;
+        } else {
+            ArenaManager.prepare(world, mapId);
+            playerX = ArenaManager.CENTER_X;
+            playerY = ArenaManager.FLOOR_Y + 1;
+            playerZ = ArenaManager.CENTER_Z - 8;
+            botBaseX = ArenaManager.CENTER_X;
+            botBaseZ = ArenaManager.CENTER_Z + 8;
+            botY = ArenaManager.FLOOR_Y + 1;
+        }
+
+        player.teleport(world, playerX, playerY, playerZ, 0.0f, 0.0f);
         SoldierFactory.applyKit(player, kit);
 
         PracticeSession session = new PracticeSession(player, levelId, mapId, kitId);
-        session.spawn(world, level);
+        session.spawn(world, level, botBaseX, botBaseZ, botY);
         SESSIONS.put(player.getUuid(), session);
 
         player.sendMessage(Text.literal("[Unstable SMP Practice] Level " + levelId + ": " + level.name), false);
@@ -58,19 +92,31 @@ public final class PracticeSession {
                 levelId, kitId, session.soldiers.size());
     }
 
-    private void spawn(ServerWorld world, ContentData.LevelDef level) {
+    private void spawn(ServerWorld world, ContentData.LevelDef level, double botBaseX, double botBaseZ, double botY) {
         int index = 0;
+        int total = totalCount(level);
         for (ContentData.WaveDef wave : level.waves) {
             for (int i = 0; i < wave.count; i++) {
-                double angle = (index * 2.399963) % (Math.PI * 2.0);
-                double radius = 6.0 + (index % 7);
-                double x = ArenaManager.CENTER_X + Math.cos(angle) * radius;
-                double z = ArenaManager.CENTER_Z + Math.sin(angle) * radius;
-                LivingEntity soldier = SoldierFactory.spawnSoldier(world, wave.kind, x, ArenaManager.FLOOR_Y + 1, z);
+                // Spread bots in a line/arc on their side
+                double spread = (index - (total - 1) / 2.0) * 1.5;
+                double x = botBaseX + spread;
+                double z = botBaseZ + (index % 3) * 2.0; // slight depth variation
+                // Keep within reasonable bounds
+                x = Math.max(botBaseX - 30, Math.min(botBaseX + 30, x));
+                z = Math.max(botBaseZ - 5, Math.min(botBaseZ + 20, z));
+                LivingEntity soldier = SoldierFactory.spawnSoldier(world, wave.kind, x, botY, z);
                 soldiers.add(soldier.getUuid());
                 index++;
             }
         }
+    }
+
+    private static int totalCount(ContentData.LevelDef level) {
+        int total = 0;
+        for (ContentData.WaveDef wave : level.waves) {
+            total += wave.count;
+        }
+        return total;
     }
 
     public static void tick(MinecraftServer server) {
