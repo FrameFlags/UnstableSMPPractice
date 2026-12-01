@@ -52,15 +52,22 @@ jobs:
           RESULT=$(find . -name usp-result.txt -print 2>/dev/null | head -1)
           if [ -n "$RESULT" ]; then cat "$RESULT" >> usp.log; fi
           echo "=== behavior marker ==="
-          grep 'USP_TEST_RESULT:' usp.log || true
+          # Only check the last game launch's log (after the last "Loading X mods" line).
+          LAST_LAUNCH=$(awk '/Loading [0-9]+ mods:/{start=NR} END{print start}' usp.log)
+          if [ -n "$LAST_LAUNCH" ] && [ "$LAST_LAUNCH" -gt 0 ]; then
+            TAIL_LOG=$(tail -n +$LAST_LAUNCH usp.log)
+          else
+            TAIL_LOG=$(cat usp.log)
+          fi
+          echo "$TAIL_LOG" | grep 'USP_TEST_RESULT:' || true
           if [ "${{ matrix.control }}" = "negative" ]; then
-            if grep -q 'USP_TEST_RESULT:' usp.log; then
+            if echo "$TAIL_LOG" | grep -q 'USP_TEST_RESULT:'; then
               echo "FAIL: marker present in negative control"
               exit 1
             fi
             echo "PASS: no marker without the mod"
           else
-            grep -q "USP_TEST_RESULT: PASS product=true variant=1.21.1-fabric" usp.log
+            echo "$TAIL_LOG" | grep -q "USP_TEST_RESULT: PASS product=true variant=1.21.1-fabric"
             echo "PASS: mod loaded and marker emitted"
           fi
       - uses: actions/upload-artifact@v4
