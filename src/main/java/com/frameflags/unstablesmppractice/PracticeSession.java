@@ -50,16 +50,16 @@ public final class PracticeSession {
         double playerX, playerY, playerZ, botBaseX, botBaseZ, botY;
         if (isBundledFightWorld) {
             // Use the world's spawn point as the arena center for bundled maps
-            int spawnX = world.getLevelData().getSpawnPos().getX();
-            int spawnY = world.getLevelData().getSpawnPos().getY();
-            int spawnZ = world.getLevelData().getSpawnPos().getZ();
+            int spawnX = world.getSpawnPos().getX();
+            int spawnY = world.getSpawnPos().getY();
+            int spawnZ = world.getSpawnPos().getZ();
             // Find a safe Y at spawn
             int safeY = spawnY;
-            net.minecraft.core.BlockPos.MutableBlockPos check = new net.minecraft.core.BlockPos.MutableBlockPos(spawnX, spawnY, spawnZ);
+            net.minecraft.util.math.BlockPos.Mutable check = new net.minecraft.util.math.BlockPos.Mutable(spawnX, spawnY, spawnZ);
             // Search upward for air
             for (int y = spawnY; y < spawnY + 60; y++) {
                 check.set(spawnX, y, spawnZ);
-                if (world.getBlockState(check).isAir() && world.getBlockState(check.above()).isAir()) {
+                if (world.getBlockState(check).isAir() && world.getBlockState(check.up()).isAir()) {
                     safeY = y;
                     break;
                 }

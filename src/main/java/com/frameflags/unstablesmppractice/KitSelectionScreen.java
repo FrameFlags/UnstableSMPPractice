@@ -96,7 +96,7 @@ public final class KitSelectionScreen extends Screen {
         UnstableSMPPracticeClient.pendingKit = finalConfig.kitId();
         UnstableSMPPracticeClient.pendingFight = true;
 
-        if (client != null && client.level != null) {
+        if (client != null && client.world != null) {
             // World already loaded: send the packet directly.
             ClientPlayNetworking.send(new PracticeNetworking.StartLevelPayload(
                     finalConfig.mode().ordinal() + 1,

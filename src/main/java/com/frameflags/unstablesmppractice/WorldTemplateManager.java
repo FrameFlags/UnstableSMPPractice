@@ -27,7 +27,7 @@ public final class WorldTemplateManager {
      */
     public static boolean ensureLawFightWorld() {
         MinecraftClient client = MinecraftClient.getInstance();
-        Path savesDir = client.getLevelSource().getLevelDirectory(LAW_FIGHT_SAVE_NAME).path().getParent();
+        Path savesDir = client.getLevelStorage().getSavesDirectory();
         Path targetDir = savesDir.resolve(LAW_FIGHT_SAVE_NAME);
 
         // Check if already extracted and has level.dat
@@ -80,18 +80,14 @@ public final class WorldTemplateManager {
     }
 
     /**
-     * Loads the law fight world.
+     * Loads the law fight world using IntegratedServerLoader.
      */
     public static void loadLawFightWorld() {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.createWorldOpenFlows() != null) {
-            LOGGER.info("[USP] Loading world: {}", LAW_FIGHT_SAVE_NAME);
-            client.createWorldOpenFlows().openWorld(LAW_FIGHT_SAVE_NAME, () -> {
-                LOGGER.info("[USP] Failed to load world: {}", LAW_FIGHT_SAVE_NAME);
-            });
-        } else {
-            LOGGER.error("[USP] createWorldOpenFlows is null");
-        }
+        LOGGER.info("[USP] Loading world: {}", LAW_FIGHT_SAVE_NAME);
+        client.createIntegratedServerLoader().start(LAW_FIGHT_SAVE_NAME, () -> {
+            LOGGER.warn("[USP] World load cancelled or failed for {}", LAW_FIGHT_SAVE_NAME);
+        });
     }
 
     private static void extractResourceZip(String resourcePath, Path destDir) throws IOException {
