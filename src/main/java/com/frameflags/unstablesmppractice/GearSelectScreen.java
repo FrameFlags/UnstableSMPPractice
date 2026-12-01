@@ -98,7 +98,7 @@ public final class GearSelectScreen extends Screen {
             if (client != null) {
                 client.setScreen(new SelectWorldScreen(this));
             }
-            status = "Select or create a world. The fight will start automatically.";
+            status = "Select or create a world, then click Play. The fight starts automatically.";
         }
     }
 

@@ -5,6 +5,7 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
@@ -35,15 +36,19 @@ public final class UnstableSMPPracticeClient implements net.fabricmc.api.ClientM
                     client.setScreen(new MapSelectScreen());
                 }
             }
+        });
 
-            // Auto-start a pending fight once a world is loaded.
-            if (pendingFight && client.world != null && client.player != null) {
-                ClientPlayNetworking.send(new PracticeNetworking.StartLevelPayload(pendingLevel, pendingMap, pendingKit));
-                pendingFight = false;
-                pendingLevel = -1;
-                pendingMap = 0;
-                pendingKit = null;
-                client.setScreen(null);
+        // Auto-start a pending fight when the player joins a world.
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            if (pendingFight && client.player != null) {
+                client.execute(() -> {
+                    ClientPlayNetworking.send(new PracticeNetworking.StartLevelPayload(pendingLevel, pendingMap, pendingKit));
+                    pendingFight = false;
+                    pendingLevel = -1;
+                    pendingMap = 0;
+                    pendingKit = null;
+                    client.setScreen(null);
+                });
             }
         });
 
