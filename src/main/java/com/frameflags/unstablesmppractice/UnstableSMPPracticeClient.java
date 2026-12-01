@@ -13,8 +13,12 @@ import org.lwjgl.glfw.GLFW;
 
 @Environment(EnvType.CLIENT)
 public final class UnstableSMPPracticeClient implements net.fabricmc.api.ClientModInitializer {
-    /** Set for exactly one setScreen call so the level menu can hand control to vanilla world select. */
     public static boolean allowWorldSelect = false;
+
+    // Pending fight: stored when START FIGHT is clicked without a loaded world.
+    public static int pendingLevel = -1;
+    public static String pendingKit = null;
+    public static boolean pendingFight = false;
 
     private static final KeyBinding MENU_KEY = new KeyBinding(
             "key.unstablesmppractice.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_P,
@@ -29,6 +33,15 @@ public final class UnstableSMPPracticeClient implements net.fabricmc.api.ClientM
                 if (client.currentScreen == null) {
                     client.setScreen(new LevelSelectScreen());
                 }
+            }
+
+            // Auto-start a pending fight once a world is loaded.
+            if (pendingFight && client.world != null && client.player != null) {
+                ClientPlayNetworking.send(new PracticeNetworking.StartLevelPayload(pendingLevel, pendingKit));
+                pendingFight = false;
+                pendingLevel = -1;
+                pendingKit = null;
+                client.setScreen(null);
             }
         });
 
