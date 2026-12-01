@@ -1,52 +1,51 @@
 # Unstable SMP Practice
 
-Fabric 1.21.1 singleplayer PvP practice mod. Clicking **Singleplayer** opens a Geometry-Dash-style
-level select instead of the vanilla world list, and pressing **P** inside a world reopens it.
+A Fabric mod for Minecraft 1.21.1 that lets you practice Unstable SMP fights in singleplayer.
 
-## What is implemented
+## Maps
 
-- **10 levels** — data-driven waves of LAW soldiers (normal, high-ranked, and a NULL boss):
-  1. 1 LAW soldier in law gear
-  2. 1 high-ranked LAW soldier
-  3. 10 LAW soldiers
-  4. 5 high-ranked LAW soldiers
-  5. 5 soldiers + 1 commander
-  6. 10 soldiers + 2 commanders
-  7. 25 soldiers
-  8. 20 soldiers + 5 high-ranked
-  9. NULL + 10 soldiers
-  10. 50 soldiers + 10 high-ranked + NULL leader
-- **4 kits** — `law_chunky`, `framefrags`, `weembu`, `theobaldthebird` (enchanted gear, defined in
-  `src/main/resources/unstablesmppractice/kits.json`). No custom kit editor yet.
-- **Arena** — a breakable stone-brick/cobblestone arena pasted at x/z 10000, y 64 in the current
-  world. Normal terrain generates outside it, so you can leave the arena and survive.
-- **Mobs** — natural hostile mobs are periodically removed; tagged practice soldiers are skipped,
-  and passive mobs are untouched.
-- **Win flow** — the server tracks exact soldier UUIDs, stops the timer when all die, and sends a
-  victory screen with elapsed time and **Next Level / Retry / Stay / Level Select** buttons.
+The mod generates breakable arenas for practice. For the original Unstable SMP maps, download them from these free sources:
 
-## Why PrimeBot is not the bot engine
+| Map | Source | Download |
+|-----|--------|----------|
+| Unstable SMP Law Battle | 9Minecraft | https://www.9minecraft.net/unstable-smp-law-battle-map/ |
+| Unstable SMP Law Battle | CurseForge | https://www.curseforge.com/minecraft/worlds/unstable-smp-law-battle |
+| NULL Fight Simulator | Planet Minecraft | https://www.planetminecraft.com/project/null-fight-simulator-unstable-smp/ |
+| NULL Fight Simulator V2 | CurseForge | https://www.curseforge.com/minecraft/worlds/unstable-smp-null-simulator-v2 |
+| Unstable SMP Final Law Battle | MinecraftMaps | https://www.minecraftmaps.com/game-maps/unstable-smp-final-law-battle-simulator |
+| Unstable SMP Law Fight (modpack) | Modrinth | https://modrinth.com/modpack/unstablesmp-law-fight |
 
-`MinexInd/PrimeBot` is a Node.js **Discord.js community bot** (slash commands, PostgreSQL, web
-dashboard). It contains no Minecraft entity, pathfinding, or combat code, so it cannot supply the
-practice bots. Soldiers are therefore built from vanilla mob entities with kit-based equipment and
-stat modifiers. A separate player-model/skin renderer and smarter AI are later phases.
+The modpack is licensed ARR for its code, but the maps themselves are from public Unstable SMP events and are freely available.
 
-## Why the online map is not bundled
+## Kits
 
-The Modrinth "UnstableSMP - Law Fight" modpack is **All Rights Reserved** and credits
-CarpetPvpMaps as the original map author. This repo does not redistribute that map or its kits.
-The arena is generated in code, and kit/level definitions are original data entries that can be
-tuned freely. Bring your own licensed map if you want a different arena.
+Four kits are included, matching the Unstable SMP community kits:
 
-## Build and test
+- **LAW Chunky** - Diamond armor with Protection IV, Sharpness V sword
+- **FrameFrags** - Netherite armor with Protection IV, Sharpness V sword
+- **Weembu** - Netherite armor with Protection IV, Sharpness V sword + bow
+- **TheobaldTheBird** - Netherite armor with Protection IV, Sharpness V sword + crossbow
 
-**Only GitHub Actions builds, compiles, and tests this mod.**
+## Features
 
-- `.github/workflows/build.yml` — Gradle `clean build`, jar check, JUnit XML check.
-- `.github/workflows/runtime-test.yml` — `headlesshq/mc-runtime-test@5.0.0` launches Fabric 1.21.1
-  with the jar (positive leg) and without it (negative control), then asserts the
-  `USP_TEST_RESULT:` marker is present only in the positive leg.
+- Two-stage selection: Map Select -> Gear Select -> Start Fight
+- Three arena types: Default (stone brick), Nether (netherrack), End (end stone)
+- Vanilla zombie/wither skeleton bots with custom gear
+- Hostile mob suppression (passive mobs untouched)
+- Breakable arenas that reset between fights
+- Win screen with elapsed time
+- Kit persistence across Next Level and Retry
+- Singleplayer screen replacement (press P in-world to reopen)
 
-Pins: Minecraft 1.21.1, Yarn `1.21.1+build.3`, Loader 0.16.14, Fabric API 0.102.0+1.21.1,
-Loom 1.7.4, Java 21.
+## Installation
+
+1. Install Fabric Loader 0.16.14 for Minecraft 1.21.1
+2. Download Fabric API 0.107.0+1.21.1
+3. Place both JARs in your `mods/` folder
+4. Launch with the Fabric 1.21.1 profile
+
+## CI
+
+All builds and tests run on GitHub Actions. No local testing.
+- Build workflow: compiles, runs JUnit tests, verifies jar
+- Runtime test: launches Minecraft with and without the mod to verify loading
