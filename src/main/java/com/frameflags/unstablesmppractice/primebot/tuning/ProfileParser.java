@@ -213,22 +213,5 @@ public final class ProfileParser {
         }
         return (int) value;
     }
-
-    private static void rejectUnknown(JsonObject object, Set<String> allowed, String path)
-            throws TuningValidationException {
-        for (String key : object.keySet()) {
-            if (!allowed.contains(key)) {
-                throw new TuningValidationException(path + "." + key + ": unknown field");
-            }
-        }
-    }
-
-    private static void requireAll(JsonObject object, Set<String> required, String path)
-            throws TuningValidationException {
-        for (String key : required) {
-            if (!object.has(key)) {
-                throw new TuningValidationException(path + "." + key + ": field is required");
-            }
-        }
-    }
 }
+
