@@ -1,0 +1,54 @@
+package com.frameflags.unstablesmppractice.primebot.tuning;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * A complete, validated kit loadout.
+ */
+public record KitDefinition(String id, List<KitEntry> entries, int selectedHotbar) {
+
+    public static final int MIN_HOTBAR = 0;
+    public static final int MAX_HOTBAR = 8;
+
+    public KitDefinition {
+        if (id == null || id.isBlank() || !BotProfile.ID_PATTERN.matcher(id).matches()) {
+            throw new IllegalArgumentException(
+                    "kit id must match " + BotProfile.ID_PATTERN.pattern() + ": " + id);
+        }
+        Objects.requireNonNull(entries, "entries");
+        entries = List.copyOf(entries);
+        if (selectedHotbar < MIN_HOTBAR || selectedHotbar > MAX_HOTBAR) {
+            throw new IllegalArgumentException(
+                    "selected hotbar must be within [" + MIN_HOTBAR + ", " + MAX_HOTBAR + "]: "
+                            + selectedHotbar);
+        }
+
+        Set<Integer> seen = new HashSet<>();
+        for (KitEntry entry : entries) {
+            if (!seen.add(entry.slot().inventoryIndex())) {
+                throw new IllegalArgumentException(
+                        "duplicate kit slot index " + entry.slot().inventoryIndex()
+                                + " (" + entry.slot().token() + ")");
+            }
+        }
+        if (!entries.isEmpty() && !seen.contains(selectedHotbar)) {
+            throw new IllegalArgumentException(
+                    "selected hotbar slot " + selectedHotbar + " has no item");
+        }
+    }
+
+    public KitDefinition(String id, List<KitEntry> entries) {
+        this(id, entries, 0);
+    }
+
+    public static KitDefinition none() {
+        return new KitDefinition("none", List.of());
+    }
+
+    public boolean isEmpty() {
+        return entries.isEmpty();
+    }
+}
