@@ -31,46 +31,59 @@ public final class SoldierFactory {
         KitApplier.apply(player, kit);
     }
 
+
+
+    public static MobEntity spawnSoldier(ServerWorld world, String kind, double x, double y, double z, FightType fightType) {
+        MobEntity soldier = spawnSoldierBase(world, kind, x, y, z);
+        applyBotLoadout(soldier, kind, fightType);
+        finalizeSoldier(world, soldier, kind);
+        return soldier;
+    }
+
     public static MobEntity spawnSoldier(ServerWorld world, String kind, double x, double y, double z) {
-        boolean elite = "elite".equals(kind);
+        MobEntity soldier = spawnSoldierBase(world, kind, x, y, z);
+        applyBotLoadout(soldier, kind, FightType.LAW_FIGHT);
+        finalizeSoldier(world, soldier, kind);
+        return soldier;
+    }
+
+    private static MobEntity spawnSoldierBase(ServerWorld world, String kind, double x, double y, double z) {
         boolean nullSoldier = "null".equals(kind);
-
-        MobEntity soldier;
-        if (nullSoldier) {
-            soldier = new WitherSkeletonEntity(EntityType.WITHER_SKELETON, world);
-        } else {
-            soldier = new ZombieEntity(world);
-        }
+        MobEntity soldier = nullSoldier ? new WitherSkeletonEntity(EntityType.WITHER_SKELETON, world) : new ZombieEntity(world);
         soldier.setPos(x, y, z);
-
-        String label = nullSoldier ? "NULL" : elite ? "High-Ranked LAW Soldier" : "LAW Soldier";
+        String label = nullSoldier ? "NULL" : "elite".equals(kind) ? "High-Ranked LAW Soldier" : "LAW Soldier";
         soldier.setCustomName(Text.literal(label));
         soldier.setCustomNameVisible(true);
         soldier.setPersistent();
         if (soldier instanceof ZombieEntity zombie) {
             zombie.setCanPickUpLoot(false);
         }
+        return soldier;
+    }
 
-        applyBotLoadout(soldier, kind);
-
+    private static void finalizeSoldier(ServerWorld world, MobEntity soldier, String kind) {
+        boolean elite = "elite".equals(kind);
+        boolean nullSoldier = "null".equals(kind);
         setBase(soldier, EntityAttributes.GENERIC_MAX_HEALTH, nullSoldier ? 120.0 : elite ? 60.0 : 30.0);
         setBase(soldier, EntityAttributes.GENERIC_ATTACK_DAMAGE, nullSoldier ? 12.0 : elite ? 7.0 : 4.0);
         setBase(soldier, EntityAttributes.GENERIC_MOVEMENT_SPEED, nullSoldier ? 0.14 : elite ? 0.12 : 0.10);
         soldier.setHealth(soldier.getMaxHealth());
         soldier.addCommandTag(SOLDIER_TAG);
-
         world.spawnEntity(soldier);
-        return soldier;
     }
 
-    private static void applyBotLoadout(MobEntity soldier, String kind) {
-        // Prefer real PrimeBot-derived kits for bot setup.
+    private static void applyBotLoadout(MobEntity soldier, String kind, FightType fightType) {
+        MapProfile profile = MapProfile.forType(fightType);
         String kitId = switch (kind) {
-            case "elite" -> "nethpot";
+            case "elite" -> profile.botKitId();
             case "null" -> "mace";
-            default -> "smp";
+            default -> profile.defaultKitId() != null ? profile.defaultKitId() : profile.botKitId();
         };
         KitDefinition kit = PracticeContent.kit(kitId);
+        if (kit == null) {
+            // fallback by practice
+            kit = PracticeContent.kit(profile.botKitId());
+        }
         if (kit != null) {
             KitApplier.applyToMob(soldier, kit);
             return;

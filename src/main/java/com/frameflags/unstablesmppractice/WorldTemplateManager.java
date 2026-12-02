@@ -19,33 +19,25 @@ import java.util.zip.ZipInputStream;
 public final class WorldTemplateManager {
     private static final Logger LOGGER = LoggerFactory.getLogger("unstablesmppractice");
     public static final String LAW_FIGHT_SAVE_NAME = "UnstableSMP_LawFight";
-    public static final String NULL_FIGHT_SAVE_NAME = "UnstableSMP_NullFight";
 
     private WorldTemplateManager() {
     }
 
     public static String saveNameFor(FightType type) {
-        if (type == null) return LAW_FIGHT_SAVE_NAME;
-        return switch (type) {
-            case LAW_FIGHT -> LAW_FIGHT_SAVE_NAME;
-            case NULL_FIGHT -> NULL_FIGHT_SAVE_NAME;
-        };
+        return MapProfile.forType(type).saveName();
     }
 
     public static String resourceFor(FightType type) {
-        if (type == null) return "/assets/unstablesmppractice/worlds/law_fight.zip";
-        return switch (type) {
-            case LAW_FIGHT -> "/assets/unstablesmppractice/worlds/law_fight.zip";
-            case NULL_FIGHT -> "/assets/unstablesmppractice/worlds/null_fight.zip";
-        };
+        return MapProfile.forType(type).templateResource();
     }
 
     /**
      * Ensures the fight world template is extracted to saves. Returns true if ready.
      */
     public static boolean ensureFightWorld(FightType type) {
-        String saveName = saveNameFor(type);
-        String resourcePath = resourceFor(type);
+        MapProfile profile = MapProfile.forType(type);
+        String saveName = profile.saveName();
+        String resourcePath = profile.templateResource();
         MinecraftClient client = MinecraftClient.getInstance();
         Path savesDir = client.getLevelStorage().getSavesDirectory();
         Path targetDir = savesDir.resolve(saveName);
@@ -63,21 +55,25 @@ public final class WorldTemplateManager {
             LOGGER.error("[USP] Failed to delete existing world dir: {}", e.getMessage());
         }
 
-        LOGGER.info("[USP] Extracting fight world template {} to {}", resourcePath, targetDir);
-
         try (InputStream probe = WorldTemplateManager.class.getResourceAsStream(resourcePath)) {
             if (probe == null) {
-                LOGGER.warn("[USP] No bundled world template for {} ({}). User must provide a save named '{}'.",
-                        type, resourcePath, saveName);
+                String dl = profile.downloadUrl();
+                if (dl != null && !dl.isBlank()) {
+                    LOGGER.warn("[USP] No bundled world template for {} ({}). Download it manually from {} and place as save '{}'.",
+                            type, resourcePath, dl, saveName);
+                } else {
+                    LOGGER.warn("[USP] No bundled world template for {} ({}). Place a save named '{}'.",
+                            type, resourcePath, saveName);
+                }
                 return false;
             }
         } catch (IOException ignored) {
         }
 
+        LOGGER.info("[USP] Extracting fight world template {} to {}", resourcePath, targetDir);
         try {
             extractResourceZip(resourcePath, savesDir);
 
-            // Find the extracted folder: prefer one containing level.dat that isn't the target.
             Path extractedDir = findExtractedWorldDir(savesDir, saveName);
             if (extractedDir == null) {
                 LOGGER.error("[USP] Could not locate extracted world folder for {}", resourcePath);
@@ -105,20 +101,18 @@ public final class WorldTemplateManager {
     private static Path findExtractedWorldDir(Path savesDir, String saveName) throws IOException {
         Path direct = savesDir.resolve(saveName);
         if (Files.exists(direct.resolve("level.dat"))) return direct;
-        // Look for any directory containing level.dat that was just extracted (heuristic: not target, contains "fight" or "unstable").
         try (var stream = Files.list(savesDir)) {
             for (Path p : (Iterable<Path>) stream::iterator) {
                 if (!Files.isDirectory(p)) continue;
                 if (p.getFileName().toString().equals(saveName)) continue;
                 if (Files.exists(p.resolve("level.dat"))) {
                     String name = p.getFileName().toString().toLowerCase(Locale.ROOT);
-                    if (name.contains("law fight") || name.contains("null fight") || name.contains("unstablesmp")) {
+                    if (name.contains("fight") || name.contains("unstablesmp") || name.contains("practice")) {
                         return p;
                     }
                 }
             }
         }
-        // Fallback: any new dir with level.dat
         try (var stream = Files.list(savesDir)) {
             for (Path p : (Iterable<Path>) stream::iterator) {
                 if (Files.isDirectory(p) && Files.exists(p.resolve("level.dat")) && !p.getFileName().toString().equals(saveName)) {

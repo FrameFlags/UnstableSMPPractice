@@ -1,0 +1,44 @@
+{
+  "profiles": [
+    {
+      "fight_type": "LAW_FIGHT",
+      "save_name": "UnstableSMP_LawFight",
+      "template_resource": "/assets/unstablesmppractice/worlds/law_fight.zip",
+      "download_url": "https://www.mediafire.com/file/cbjbm2lg7ljw0l8/Law_Practice_map.zip/file",
+      "use_world_spawn_fallback": true,
+      "default_kit": "smp",
+      "bot_kit": "nethpot",
+      "allowed_kits": ["smp", "nethpot", "diamondpot", "crystal"]
+    },
+    {
+      "fight_type": "UHC_FIGHT",
+      "save_name": "UnstableSMP_UHCFight",
+      "template_resource": "/assets/unstablesmppractice/worlds/uhc_fight.zip",
+      "download_url": "",
+      "use_world_spawn_fallback": true,
+      "default_kit": "uhc",
+      "bot_kit": "uhc",
+      "allowed_kits": ["uhc", "diamondpot", "duelist"]
+    },
+    {
+      "fight_type": "MACE_FIGHT",
+      "save_name": "UnstableSMP_MaceFight",
+      "template_resource": "/assets/unstablesmppractice/worlds/mace_fight.zip",
+      "download_url": "",
+      "use_world_spawn_fallback": true,
+      "default_kit": "mace",
+      "bot_kit": "mace",
+      "allowed_kits": ["mace", "elytra_mace", "smp"]
+    },
+    {
+      "fight_type": "ELYTRA_MACE_FIGHT",
+      "save_name": "UnstableSMP_ElytraMaceFight",
+      "template_resource": "/assets/unstablesmppractice/worlds/elytra_mace_fight.zip",
+      "download_url": "",
+      "use_world_spawn_fallback": true,
+      "default_kit": "elytra_mace",
+      "bot_kit": "elytra_mace",
+      "allowed_kits": ["elytra_mace", "mace"]
+    }
+  ]
+}

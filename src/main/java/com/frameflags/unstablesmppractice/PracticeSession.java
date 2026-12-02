@@ -62,23 +62,38 @@ public final class PracticeSession {
         }
 
         ServerWorld world = player.getServerWorld();
+        FightType fightType = FightType.fromId(mapId);
+        MapProfile profile = MapProfile.forType(fightType);
         boolean isBundledFightWorld = isBundledFightWorld(world);
 
         double playerX, playerY, playerZ, botBaseX, botBaseZ, botY;
         if (isBundledFightWorld) {
-            // Use the world's spawn point as the arena center for bundled maps.
-            // Search downward/upward for solid ground so we don't place entities in void/blocks.
-            int spawnX = world.getSpawnPos().getX();
-            int spawnZ = world.getSpawnPos().getZ();
-            int safeY = findSafeY(world, spawnX, world.getSpawnPos().getY(), spawnZ);
-            playerX = spawnX + 0.5;
-            playerY = safeY;
-            playerZ = spawnZ - 8.0;
-            botBaseX = spawnX + 0.5;
-            botBaseZ = spawnZ + 8.0;
-            botY = safeY;
-            UnstableSMPPractice.LOGGER.info("[USP] Bundled fight world detected; anchoring session at spawn ({}, {}, {}) safeY={}",
-                    spawnX, world.getSpawnPos().getY(), spawnZ, safeY);
+            int anchorX = world.getSpawnPos().getX();
+            int anchorY = world.getSpawnPos().getY();
+            int anchorZ = world.getSpawnPos().getZ();
+            if (!profile.useWorldSpawnFallback()) {
+                anchorX = profile.playerSpawnX();
+                anchorY = profile.playerSpawnY();
+                anchorZ = profile.playerSpawnZ();
+            }
+            int safeY = findSafeY(world, anchorX, anchorY, anchorZ);
+            if (profile.useWorldSpawnFallback()) {
+                playerX = anchorX + 0.5;
+                playerY = safeY;
+                playerZ = anchorZ - 8.0;
+                botBaseX = anchorX + 0.5;
+                botBaseZ = anchorZ + 8.0;
+                botY = safeY;
+            } else {
+                playerX = profile.playerSpawnX() + 0.5;
+                playerY = findSafeY(world, profile.playerSpawnX(), profile.playerSpawnY(), profile.playerSpawnZ());
+                playerZ = profile.playerSpawnZ() + 0.5;
+                botBaseX = profile.botSpawnX() + 0.5;
+                botBaseZ = profile.botSpawnZ() + 0.5;
+                botY = findSafeY(world, profile.botSpawnX(), profile.botSpawnY(), profile.botSpawnZ());
+            }
+            UnstableSMPPractice.LOGGER.info("[USP] Bundled fight world detected; anchoring at player({}, {}, {}) bot({}, {}, {})",
+                    playerX, playerY, playerZ, botBaseX, botY, botBaseZ);
         } else {
             ArenaManager.prepare(world, mapId);
             playerX = ArenaManager.CENTER_X;
@@ -169,7 +184,7 @@ public final class PracticeSession {
                 // Keep within reasonable bounds
                 x = Math.max(botBaseX - 30, Math.min(botBaseX + 30, x));
                 z = Math.max(botBaseZ - 5, Math.min(botBaseZ + 20, z));
-                LivingEntity soldier = SoldierFactory.spawnSoldier(world, wave.kind, x, botY, z);
+                LivingEntity soldier = SoldierFactory.spawnSoldier(world, wave.kind, x, botY, z, FightType.fromId(mapId));
                 soldiers.add(soldier.getUuid());
                 index++;
             }
@@ -242,6 +257,11 @@ public final class PracticeSession {
                     hostile.discard();
                 }
             }
+        }
+
+        // Drive pragmatic combat AI for tagged practice bots.
+        for (ServerWorld world : server.getWorlds()) {
+            BotBrain.tick(world);
         }
 
         Iterator<Map.Entry<UUID, PracticeSession>> sessions = SESSIONS.entrySet().iterator();

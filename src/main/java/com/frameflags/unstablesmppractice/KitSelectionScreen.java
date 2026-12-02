@@ -18,8 +18,12 @@ public final class KitSelectionScreen extends Screen {
     public KitSelectionScreen(BattleConfiguration config) {
         super(Text.literal("Unstable SMP Practice - Select Kit"));
         this.config = config;
-        // Pre-select first kit if available
-        if (PracticeContent.kits().iterator().hasNext()) {
+        // Pre-select fight default or first allowed kit
+        MapProfile profile = MapProfile.forType(config.fightType());
+        String def = profile.defaultKitId();
+        if (def != null && PracticeContent.kit(def) != null) {
+            selectedKit = def;
+        } else if (PracticeContent.kits().iterator().hasNext()) {
             selectedKit = PracticeContent.kits().iterator().next().id();
         }
     }
@@ -37,7 +41,10 @@ public final class KitSelectionScreen extends Screen {
                 button -> {}));
 
         int index = 0;
+        MapProfile profile = MapProfile.forType(config.fightType());
+        java.util.List<String> allowed = profile.allowedKitIds();
         for (KitDefinition kit : PracticeContent.kits()) {
+            if (allowed != null && !allowed.isEmpty() && !allowed.contains(kit.id())) continue;
             final String kitId = kit.id();
             int y = startY + index * (rowHeight + 4);
             int[] kitColors = {0xFF55AAFF, 0xFFFFAA33, 0xFFAA55FF, 0xFF55FFAA, 0xFFFF6666, 0xFFCCCCCC};
@@ -50,8 +57,9 @@ public final class KitSelectionScreen extends Screen {
                     }, c));
             index++;
         }
+        int shownKits = index;
 
-        int btnY = startY + PracticeContent.kits().size() * (rowHeight + 4) + 8;
+        int btnY = startY + shownKits * (rowHeight + 4) + 8;
         this.addDrawableChild(USPButton.primary(listX, btnY, listWidth, 30,
                 Text.literal("START FIGHT"),
                 button -> startFight()));
@@ -132,7 +140,10 @@ public final class KitSelectionScreen extends Screen {
         int startY = 40;
         int[] colors = {0x55FF55, 0x00AAFF, 0xFFAA00, 0xFF55FF};
         int index = 0;
+        MapProfile profile = MapProfile.forType(config.fightType());
+        java.util.List<String> allowed = profile.allowedKitIds();
         for (KitDefinition kit : PracticeContent.kits()) {
+            if (allowed != null && !allowed.isEmpty() && !allowed.contains(kit.id())) continue;
             int y = startY + index * (rowHeight + 4);
             context.fill(listX, y, listX + 20, y + rowHeight, 0xFF333333);
             context.fill(listX + 2, y + 2, listX + 18, y + rowHeight - 2, colors[index % colors.length] | 0xFF000000);
