@@ -23,7 +23,7 @@ public final class FightModeScreen extends Screen {
     protected void init() {
         int listWidth = 340;
         int listX = (this.width - listWidth) / 2;
-        int startY = 40;
+        int startY = 44;
         int rowHeight = 30;
 
         // Header

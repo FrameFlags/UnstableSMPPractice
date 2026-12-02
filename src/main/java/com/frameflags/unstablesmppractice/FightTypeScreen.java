@@ -21,19 +21,21 @@ public final class FightTypeScreen extends Screen {
     protected void init() {
         int listWidth = 340;
         int listX = (this.width - listWidth) / 2;
-        int startY = 40;
+        int startY = 44;
         int rowHeight = 30;
 
         int index = 0;
         for (FightType type : FightType.values()) {
             final FightType t = type;
             int y = startY + index * (rowHeight + 4);
+            int[] tcolors = {0xFF55AA55, 0xFFFFAA33, 0xFFAA55FF, 0xFF55CCFF};
+            int c = tcolors[index % tcolors.length];
             this.addDrawableChild(new USPButton(listX + 24, y, listWidth - 24, rowHeight,
                     Text.literal(type.displayName + "  -  " + type.description),
                     button -> {
                         selected = t;
                         status = "Selected: " + t.displayName;
-                    }, t == FightType.LAW_FIGHT ? 0xFF55AA55 : 0xFFCC5555));
+                    }, c));
             index++;
         }
 
@@ -75,7 +77,7 @@ public final class FightTypeScreen extends Screen {
         int listWidth = 340;
         int listX = (this.width - listWidth) / 2;
         int startY = 40;
-        int[] colors = {0x55FF55, 0xFF5500};
+        int[] colors = {0x55FF55, 0xFFAA33, 0xAA55FF, 0x55CCFF};
         int index = 0;
         for (FightType type : FightType.values()) {
             int y = startY + index * (rowHeight + 4);

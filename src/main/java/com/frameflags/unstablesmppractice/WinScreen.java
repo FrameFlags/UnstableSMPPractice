@@ -10,8 +10,8 @@ import net.minecraft.text.Text;
 
 @Environment(EnvType.CLIENT)
 public final class WinScreen extends Screen {
-    private final int levelId;
-    private final int mapId;
+    private final int levelId; // mode ordinal+1 in new flow
+    private final int mapId;   // fight type ordinal
     private final String kitId;
     private final int ticks;
 
@@ -26,18 +26,17 @@ public final class WinScreen extends Screen {
     @Override
     protected void init() {
         int center = this.width / 2;
-        int y = this.height / 2 - 20;
+        int y = this.height / 2 - 10;
+
+        FightMode mode = FightMode.fromId(levelId);
+        FightMode next = nextMode(mode);
 
         this.addDrawableChild(USPButton.primary(center - 150, y, 300, 30,
-                Text.literal("Next Level"),
-                button -> {
-                    if (levelId < 10) {
-                        sendStart(levelId + 1);
-                    }
-                }));
+                Text.literal("Next Mode: " + next.displayName),
+                button -> sendStart(next.ordinal() + 1)));
 
         this.addDrawableChild(new USPButton(center - 150, y + 38, 300, 30,
-                Text.literal("Retry Level"),
+                Text.literal("Retry " + mode.displayName),
                 button -> sendStart(levelId), 0xFFFFAA33));
 
         this.addDrawableChild(USPButton.secondary(center - 150, y + 76, 145, 30,
@@ -49,7 +48,7 @@ public final class WinScreen extends Screen {
                 }));
 
         this.addDrawableChild(USPButton.secondary(center + 5, y + 76, 145, 30,
-                Text.literal("Level Select"),
+                Text.literal("Practice Menu"),
                 button -> {
                     if (this.client != null) {
                         this.client.setScreen(new FightTypeScreen());
@@ -57,12 +56,18 @@ public final class WinScreen extends Screen {
                 }));
     }
 
+    private static FightMode nextMode(FightMode current) {
+        FightMode[] vals = FightMode.values();
+        int idx = current.ordinal() + 1;
+        if (idx >= vals.length) idx = 0;
+        return vals[idx];
+    }
+
     private void sendStart(int targetLevel) {
         MinecraftClient client = this.client;
         if (client == null || client.world == null) {
             return;
         }
-        // Preserve the kit the player actually chose for this run.
         ClientPlayNetworking.send(new PracticeNetworking.StartLevelPayload(targetLevel, mapId, kitId));
         client.setScreen(null);
     }
@@ -70,14 +75,19 @@ public final class WinScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        Text titleText = Text.literal("YOU WON - Level " + levelId);
+        FightType fightType = FightType.fromId(mapId);
+        FightMode mode = FightMode.fromId(levelId);
+        KitDefinition kit = PracticeContent.kit(kitId);
+
+        Text titleText = Text.literal("YOU WON - " + fightType.displayName + " " + mode.displayName);
         context.drawTextWithShadow(this.textRenderer, titleText,
                 this.width / 2 - this.textRenderer.getWidth(titleText) / 2, this.height / 2 - 70, 0x55FF55);
 
         int seconds = ticks / 20;
         String time = String.format("%02d:%02d.%02d", seconds / 60, seconds % 60, (ticks % 20) * 5);
-        Text timeText = Text.literal("Time: " + time);
-        context.drawTextWithShadow(this.textRenderer, timeText,
-                this.width / 2 - this.textRenderer.getWidth(timeText) / 2, this.height / 2 - 50, 0xFFFFFF);
+        String kitName = kit != null ? kit.name() : kitId;
+        Text sub = Text.literal("Time: " + time + "  |  Kit: " + kitName);
+        context.drawTextWithShadow(this.textRenderer, sub,
+                this.width / 2 - this.textRenderer.getWidth(sub) / 2, this.height / 2 - 52, 0xFFFFFF);
     }
 }
