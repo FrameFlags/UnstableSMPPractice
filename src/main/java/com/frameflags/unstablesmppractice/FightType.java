@@ -12,4 +12,10 @@ public enum FightType {
         this.displayName = displayName;
         this.description = description;
     }
+
+    public static FightType fromId(int id) {
+        FightType[] vals = values();
+        if (id < 0 || id >= vals.length) return LAW_FIGHT;
+        return vals[id];
+    }
 }

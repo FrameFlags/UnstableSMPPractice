@@ -16,7 +16,7 @@ import java.util.Map;
 /** Loads and caches the bundled level/kit definitions. */
 public final class PracticeContent {
     private static final Gson GSON = new Gson();
-    private static final Map<String, ContentData.KitDef> KITS = new LinkedHashMap<>();
+    private static final Map<String, KitDefinition> KITS = new LinkedHashMap<>();
     private static final Map<Integer, ContentData.LevelDef> LEVELS = new LinkedHashMap<>();
     private static final List<String> ERRORS = new ArrayList<>();
 
@@ -24,18 +24,18 @@ public final class PracticeContent {
     }
 
     public static void load() {
-        ContentData.KitFile kitFile = read("/unstablesmppractice/kits.json", ContentData.KitFile.class);
-        ContentData.LevelFile levelFile = read("/unstablesmppractice/levels.json", ContentData.LevelFile.class);
+        KITS.clear();
+        LEVELS.clear();
+        ERRORS.clear();
 
-        ERRORS.addAll(ContentData.validate(kitFile, levelFile));
-
-        if (kitFile != null && kitFile.kits != null) {
-            for (ContentData.KitDef kit : kitFile.kits) {
-                if (kit != null && kit.id != null) {
-                    KITS.put(kit.id, kit);
-                }
-            }
+        Map<String, KitDefinition> loadedKits = KitLoader.loadAll();
+        for (Map.Entry<String, KitDefinition> e : loadedKits.entrySet()) {
+            KITS.put(e.getKey(), e.getValue());
         }
+        ERRORS.addAll(validateKits(KITS));
+
+        ContentData.LevelFile levelFile = read("/unstablesmppractice/levels.json", ContentData.LevelFile.class);
+        ERRORS.addAll(ContentData.validateLevels(levelFile));
         if (levelFile != null && levelFile.levels != null) {
             for (ContentData.LevelDef level : levelFile.levels) {
                 if (level != null) {
@@ -43,6 +43,29 @@ public final class PracticeContent {
                 }
             }
         }
+    }
+
+    private static List<String> validateKits(Map<String, KitDefinition> kits) {
+        List<String> errors = new ArrayList<>();
+        if (kits == null || kits.isEmpty()) {
+            errors.add("kits: no kit definitions");
+            return errors;
+        }
+        for (KitDefinition kit : kits.values()) {
+            if (kit == null) { errors.add("kits: null entry"); continue; }
+            if (kit.id() == null || kit.id().isBlank()) errors.add("kits: missing id");
+            if (kit.entries() == null || kit.entries().isEmpty()) errors.add("kits: " + kit.id() + " has no items");
+            for (KitEntry entry : kit.entries()) {
+                if (entry == null) { errors.add("kits: " + kit.id() + " has null entry"); continue; }
+                if (entry.itemId() == null || !KitEntry.ITEM_ID_PATTERN.matcher(entry.itemId()).matches()) {
+                    errors.add("kits: " + kit.id() + " has invalid item id " + entry.itemId());
+                }
+                if (entry.count() < 1 || entry.count() > 64) {
+                    errors.add("kits: " + kit.id() + " has invalid count " + entry.count());
+                }
+            }
+        }
+        return errors;
     }
 
     private static <T> T read(String path, Class<T> type) {
@@ -58,7 +81,7 @@ public final class PracticeContent {
         }
     }
 
-    public static Collection<ContentData.KitDef> kits() {
+    public static Collection<KitDefinition> kits() {
         return Collections.unmodifiableCollection(KITS.values());
     }
 
@@ -66,7 +89,7 @@ public final class PracticeContent {
         return Collections.unmodifiableCollection(LEVELS.values());
     }
 
-    public static ContentData.KitDef kit(String id) {
+    public static KitDefinition kit(String id) {
         return KITS.get(id);
     }
 

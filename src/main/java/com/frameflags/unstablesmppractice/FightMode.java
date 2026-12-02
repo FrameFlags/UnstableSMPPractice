@@ -14,4 +14,11 @@ public enum FightMode {
         this.displayName = displayName;
         this.botCount = botCount;
     }
+
+    public static FightMode fromId(int id) {
+        FightMode[] vals = values();
+        int idx = id - 1;
+        if (idx < 0 || idx >= vals.length) return ONE_V_ONE;
+        return vals[idx];
+    }
 }

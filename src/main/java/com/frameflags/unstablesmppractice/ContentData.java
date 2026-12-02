@@ -49,31 +49,64 @@ public final class ContentData {
 
     private static final String ID_PATTERN = "^[a-z0-9_.-]+:[a-z0-9_./-]+$";
 
+    public static List<String> validateLevels(LevelFile levelFile) {
+        List<String> errors = new ArrayList<>();
+        if (levelFile == null || levelFile.levels == null || levelFile.levels.isEmpty()) {
+            errors.add("levels: no level definitions");
+            return errors;
+        }
+        Set<Integer> ids = new HashSet<>();
+        for (LevelDef level : levelFile.levels) {
+            if (level == null) {
+                errors.add("levels: null entry");
+                continue;
+            }
+            if (level.id < 1) {
+                errors.add("levels: id out of range " + level.id);
+            } else if (!ids.add(level.id)) {
+                errors.add("levels: duplicate id " + level.id);
+            }
+            if (level.waves == null || level.waves.isEmpty()) {
+                errors.add("levels: " + level.id + " has no waves");
+            } else {
+                int total = 0;
+                for (WaveDef wave : level.waves) {
+                    if (wave == null) {
+                        errors.add("levels: " + level.id + " has a null wave");
+                        continue;
+                    }
+                    if (!"normal".equals(wave.kind) && !"elite".equals(wave.kind) && !"null".equals(wave.kind)) {
+                        errors.add("levels: " + level.id + " has invalid wave kind " + wave.kind);
+                    }
+                    if (wave.count < 1 || wave.count > 10000) {
+                        errors.add("levels: " + level.id + " has invalid wave count " + wave.count);
+                    }
+                    total += wave.count;
+                }
+                if (total < 1 || total > 10000) {
+                    errors.add("levels: " + level.id + " has invalid total soldier count " + total);
+                }
+            }
+        }
+        return errors;
+    }
+
+    /** Legacy combined validation used by old tests/callers. */
     public static List<String> validate(KitFile kitFile, LevelFile levelFile) {
         List<String> errors = new ArrayList<>();
-
         if (kitFile == null || kitFile.kits == null || kitFile.kits.isEmpty()) {
             errors.add("kits: no kit definitions");
         } else {
             Set<String> ids = new HashSet<>();
             for (KitDef kit : kitFile.kits) {
-                if (kit == null) {
-                    errors.add("kits: null entry");
-                    continue;
-                }
-                if (kit.id == null || kit.id.isBlank()) {
-                    errors.add("kits: missing id");
-                } else if (!ids.add(kit.id)) {
-                    errors.add("kits: duplicate id " + kit.id);
-                }
+                if (kit == null) { errors.add("kits: null entry"); continue; }
+                if (kit.id == null || kit.id.isBlank()) errors.add("kits: missing id");
+                else if (!ids.add(kit.id)) errors.add("kits: duplicate id " + kit.id);
                 if (kit.items == null || kit.items.isEmpty()) {
                     errors.add("kits: " + kit.id + " has no items");
                 } else {
                     for (KitItem item : kit.items) {
-                        if (item == null) {
-                            errors.add("kits: " + kit.id + " has a null item");
-                            continue;
-                        }
+                        if (item == null) { errors.add("kits: " + kit.id + " has a null item"); continue; }
                         if (item.item == null || !item.item.matches(ID_PATTERN)) {
                             errors.add("kits: " + kit.id + " has invalid item id " + item.item);
                         }
@@ -95,48 +128,11 @@ public final class ContentData {
                 }
             }
         }
-
-        if (levelFile == null || levelFile.levels == null || levelFile.levels.isEmpty()) {
-            errors.add("levels: no level definitions");
-        } else {
-            Set<Integer> ids = new HashSet<>();
-            for (LevelDef level : levelFile.levels) {
-                if (level == null) {
-                    errors.add("levels: null entry");
-                    continue;
-                }
-                if (level.id < 1 || level.id > 10) {
-                    errors.add("levels: id out of range " + level.id);
-                } else if (!ids.add(level.id)) {
-                    errors.add("levels: duplicate id " + level.id);
-                }
-                if (level.waves == null || level.waves.isEmpty()) {
-                    errors.add("levels: " + level.id + " has no waves");
-                } else {
-                    int total = 0;
-                    for (WaveDef wave : level.waves) {
-                        if (wave == null) {
-                            errors.add("levels: " + level.id + " has a null wave");
-                            continue;
-                        }
-                        if (!"normal".equals(wave.kind) && !"elite".equals(wave.kind) && !"null".equals(wave.kind)) {
-                            errors.add("levels: " + level.id + " has invalid wave kind " + wave.kind);
-                        }
-                        if (wave.count < 1 || wave.count > 1000) {
-                            errors.add("levels: " + level.id + " has invalid wave count " + wave.count);
-                        }
-                        total += wave.count;
-                    }
-                    if (total < 1 || total > 1000) {
-                        errors.add("levels: " + level.id + " has invalid total soldier count " + total);
-                    }
-                }
-            }
-            if (ids.size() != 10) {
-                errors.add("levels: expected 10 levels, got " + ids.size());
-            }
+        errors.addAll(validateLevels(levelFile));
+        if (levelFile != null && levelFile.levels != null && levelFile.levels.size() != 10) {
+            // keep old behavior for legacy callers
+            errors.add("levels: expected 10 levels, got " + levelFile.levels.size());
         }
-
         return errors;
     }
 }

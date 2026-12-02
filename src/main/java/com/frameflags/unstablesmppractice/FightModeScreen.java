@@ -6,7 +6,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
 @Environment(EnvType.CLIENT)
@@ -28,56 +27,51 @@ public final class FightModeScreen extends Screen {
         int rowHeight = 30;
 
         // Header
-        this.addDrawableChild(ButtonWidget.builder(
+        this.addDrawableChild(USPButton.secondary(listX, startY - 28, listWidth, 20,
                 Text.literal("Fight: " + fightType.displayName),
-                button -> {})
-                .dimensions(listX, startY - 28, listWidth, 20)
-                .build());
+                button -> {}));
 
         int index = 0;
         for (FightMode mode : FightMode.values()) {
             final FightMode m = mode;
             int y = startY + index * (rowHeight + 4);
-            this.addDrawableChild(ButtonWidget.builder(
+            int[] modeColors = {0xFF55AA55, 0xFFFFAA33, 0xFFFF5555, 0xFFAA55FF};
+            int c = modeColors[Math.min(index, modeColors.length - 1)];
+            this.addDrawableChild(new USPButton(listX + 24, y, listWidth - 24, rowHeight,
                     Text.literal(mode.displayName + "  (" + mode.botCount + " bots)"),
                     button -> {
                         selected = m;
                         status = "Selected: " + m.displayName;
-                    })
-                    .dimensions(listX + 24, y, listWidth - 24, rowHeight)
-                    .build());
+                    }, c));
             index++;
         }
 
         int btnY = startY + FightMode.values().length * (rowHeight + 4) + 8;
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("NEXT (Select Kit)"),
+        this.addDrawableChild(USPButton.primary(listX, btnY, listWidth, 30,
+                Text.literal("NEXT (Select Kit)"),
                 button -> {
                     if (this.client != null) {
                         this.client.setScreen(new KitSelectionScreen(new BattleConfiguration(fightType, selected, null)));
                     }
-                })
-                .dimensions(listX, btnY, listWidth, 30)
-                .build());
+                }));
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Back"),
+        this.addDrawableChild(USPButton.secondary(listX, btnY + 38, listWidth / 2 - 4, 24,
+                Text.literal("Back"),
                 button -> {
                     if (this.client != null) {
                         this.client.setScreen(new FightTypeScreen());
                     }
-                })
-                .dimensions(listX, btnY + 38, listWidth / 2 - 4, 24)
-                .build());
+                }));
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Vanilla Worlds"),
+        this.addDrawableChild(USPButton.secondary(listX + listWidth / 2 + 4, btnY + 38, listWidth / 2 - 4, 24,
+                Text.literal("Vanilla Worlds"),
                 button -> {
                     MinecraftClient client = this.client;
                     if (client != null) {
                         UnstableSMPPracticeClient.allowWorldSelect = true;
                         client.setScreen(new SelectWorldScreen(this));
                     }
-                })
-                .dimensions(listX + listWidth / 2 + 4, btnY + 38, listWidth / 2 - 4, 24)
-                .build());
+                }));
     }
 
     @Override

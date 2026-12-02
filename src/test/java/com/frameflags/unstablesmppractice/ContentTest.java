@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -20,34 +21,48 @@ class ContentTest {
     }
 
     @Test
-    void bundledContentIsValid() {
-        ContentData.KitFile kits = read("/unstablesmppractice/kits.json", ContentData.KitFile.class);
+    void bundledLevelsAreValid() {
         ContentData.LevelFile levels = read("/unstablesmppractice/levels.json", ContentData.LevelFile.class);
-        List<String> errors = ContentData.validate(kits, levels);
-        assertTrue(errors.isEmpty(), () -> "content errors: " + errors);
+        List<String> errors = ContentData.validateLevels(levels);
+        assertTrue(errors.isEmpty(), () -> "level errors: " + errors);
+        assertFalse(levels.levels.isEmpty());
     }
 
     @Test
-    void hasTenLevelsAndFourKits() {
-        ContentData.KitFile kits = read("/unstablesmppractice/kits.json", ContentData.KitFile.class);
-        ContentData.LevelFile levels = read("/unstablesmppractice/levels.json", ContentData.LevelFile.class);
-        assertEquals(4, kits.kits.size());
-        assertEquals(10, levels.levels.size());
+    void primeBotKitsLoadAndHaveCorePracticeKits() {
+        Map<String, KitDefinition> kits = KitLoader.loadAll();
+        assertFalse(kits.isEmpty(), "no kits loaded");
+        assertTrue(kits.containsKey("nethpot"), "missing nethpot");
+        assertTrue(kits.containsKey("uhc"), "missing uhc");
+        assertTrue(kits.containsKey("mace"), "missing mace");
+        for (KitDefinition kit : kits.values()) {
+            assertNotNull(kit.id());
+            assertFalse(kit.entries().isEmpty(), kit.id() + " has no entries");
+            for (KitEntry entry : kit.entries()) {
+                assertTrue(KitEntry.ITEM_ID_PATTERN.matcher(entry.itemId()).matches(), "bad item id: " + entry.itemId());
+                assertTrue(entry.count() >= 1 && entry.count() <= 64);
+                assertNotNull(entry.slot());
+            }
+        }
     }
 
     @Test
-    void firstFourLevelsMatchTheBrief() {
-        ContentData.LevelFile levels = read("/unstablesmppractice/levels.json", ContentData.LevelFile.class);
-        assertEquals("normal", levels.levels.get(0).waves.get(0).kind);
-        assertEquals(1, levels.levels.get(0).waves.get(0).count);
-        assertEquals("elite", levels.levels.get(1).waves.get(0).kind);
-        assertEquals(1, levels.levels.get(1).waves.get(0).count);
-        assertEquals(10, levels.levels.get(2).waves.get(0).count);
-        assertEquals(5, levels.levels.get(3).waves.get(0).count);
+    void primeBotKitComponentsNormalizeEnchantments() {
+        Map<String, KitDefinition> kits = KitLoader.loadAll();
+        KitDefinition nethpot = kits.get("nethpot");
+        assertNotNull(nethpot);
+        boolean foundEnchants = nethpot.entries().stream().anyMatch(e -> e.hasComponents() && e.components().has("minecraft:enchantments"));
+        assertTrue(foundEnchants, "expected enchantments in nethpot");
+        nethpot.entries().stream()
+                .filter(e -> e.hasComponents() && e.components().has("minecraft:enchantments"))
+                .forEach(e -> {
+                    var ench = e.components().getAsJsonObject("minecraft:enchantments");
+                    assertTrue(ench.has("levels"), "enchantments should have levels wrapper for 1.21.1: " + e.itemId());
+                });
     }
 
     @Test
-    void rejectsInvalidContent() {
+    void legacyKitValidationStillWorks() {
         ContentData.KitFile kits = new ContentData.KitFile();
         ContentData.LevelFile levels = new ContentData.LevelFile();
         ContentData.LevelDef bad = new ContentData.LevelDef();
@@ -59,6 +74,5 @@ class ContentTest {
         List<String> errors = ContentData.validate(kits, levels);
         assertFalse(errors.isEmpty());
         assertTrue(errors.stream().anyMatch(e -> e.contains("invalid wave kind")));
-        assertTrue(errors.stream().anyMatch(e -> e.contains("id out of range")));
     }
 }

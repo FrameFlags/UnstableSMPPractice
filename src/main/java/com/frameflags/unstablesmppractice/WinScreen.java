@@ -6,7 +6,6 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
 @Environment(EnvType.CLIENT)
@@ -29,37 +28,33 @@ public final class WinScreen extends Screen {
         int center = this.width / 2;
         int y = this.height / 2 - 20;
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Next Level"),
+        this.addDrawableChild(USPButton.primary(center - 150, y, 300, 30,
+                Text.literal("Next Level"),
                 button -> {
                     if (levelId < 10) {
                         sendStart(levelId + 1);
                     }
-                })
-                .dimensions(center - 150, y, 300, 30)
-                .build());
+                }));
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Retry Level"),
-                button -> sendStart(levelId))
-                .dimensions(center - 150, y + 38, 300, 30)
-                .build());
+        this.addDrawableChild(new USPButton(center - 150, y + 38, 300, 30,
+                Text.literal("Retry Level"),
+                button -> sendStart(levelId), 0xFFFFAA33));
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Stay In Arena"),
+        this.addDrawableChild(USPButton.secondary(center - 150, y + 76, 145, 30,
+                Text.literal("Stay In Arena"),
                 button -> {
                     if (this.client != null) {
                         this.client.setScreen(null);
                     }
-                })
-                .dimensions(center - 150, y + 76, 145, 30)
-                .build());
+                }));
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Level Select"),
+        this.addDrawableChild(USPButton.secondary(center + 5, y + 76, 145, 30,
+                Text.literal("Level Select"),
                 button -> {
                     if (this.client != null) {
                         this.client.setScreen(new FightTypeScreen());
                     }
-                })
-                .dimensions(center + 5, y + 76, 145, 30)
-                .build());
+                }));
     }
 
     private void sendStart(int targetLevel) {

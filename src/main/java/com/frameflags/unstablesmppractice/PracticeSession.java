@@ -9,6 +9,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.WorldSavePath;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -20,12 +21,15 @@ import java.util.UUID;
 /** Server-authoritative practice session: owns the timer, soldiers and victory detection. */
 public final class PracticeSession {
     private static final Map<UUID, PracticeSession> SESSIONS = new HashMap<>();
+    private static final int MISSING_ENTITY_GRACE_TICKS = 100;
+    private static final int WIN_GRACE_TICKS = 40;
 
     private final ServerPlayerEntity player;
     private final int levelId;
     private final int mapId;
     private final String kitId;
     private final Set<UUID> soldiers = new HashSet<>();
+    private final Map<UUID, Integer> missingTicks = new HashMap<>();
     private int ticks;
     private boolean finished;
 
@@ -37,39 +41,44 @@ public final class PracticeSession {
     }
 
     public static void start(ServerPlayerEntity player, int levelId, int mapId, String kitId) {
-        ContentData.LevelDef level = PracticeContent.level(levelId);
-        ContentData.KitDef kit = PracticeContent.kit(kitId);
-        if (level == null || kit == null) {
-            player.sendMessage(Text.literal("[Unstable SMP Practice] Unknown level or kit."), false);
+        KitDefinition kit = PracticeContent.kit(kitId);
+        if (kit == null) {
+            player.sendMessage(Text.literal("[Unstable SMP Practice] Unknown kit: " + kitId), false);
+            return;
+        }
+
+        // New flow: levelId encodes FightMode (1..4) from KitSelectionScreen.
+        // Legacy flow: levelId may be a levels.json id.
+        FightMode mode = FightMode.fromId(levelId);
+        ContentData.LevelDef level = createLevelFromMode(mode, FightType.fromId(mapId));
+        ContentData.LevelDef legacy = PracticeContent.level(levelId);
+        // If this looks like a legacy levels.json id outside 1..4, prefer legacy.
+        if ((levelId < 1 || levelId > FightMode.values().length) && legacy != null) {
+            level = legacy;
+        }
+        if (level == null) {
+            player.sendMessage(Text.literal("[Unstable SMP Practice] Unknown level/mode."), false);
             return;
         }
 
         ServerWorld world = player.getServerWorld();
-        boolean isBundledFightWorld = world.getServer().getSaveProperties().getLevelName().contains("UnstableSMP_LawFight");
+        boolean isBundledFightWorld = isBundledFightWorld(world);
 
         double playerX, playerY, playerZ, botBaseX, botBaseZ, botY;
         if (isBundledFightWorld) {
-            // Use the world's spawn point as the arena center for bundled maps
+            // Use the world's spawn point as the arena center for bundled maps.
+            // Search downward/upward for solid ground so we don't place entities in void/blocks.
             int spawnX = world.getSpawnPos().getX();
-            int spawnY = world.getSpawnPos().getY();
             int spawnZ = world.getSpawnPos().getZ();
-            // Find a safe Y at spawn
-            int safeY = spawnY;
-            net.minecraft.util.math.BlockPos.Mutable check = new net.minecraft.util.math.BlockPos.Mutable(spawnX, spawnY, spawnZ);
-            // Search upward for air
-            for (int y = spawnY; y < spawnY + 60; y++) {
-                check.set(spawnX, y, spawnZ);
-                if (world.getBlockState(check).isAir() && world.getBlockState(check.up()).isAir()) {
-                    safeY = y;
-                    break;
-                }
-            }
+            int safeY = findSafeY(world, spawnX, world.getSpawnPos().getY(), spawnZ);
             playerX = spawnX + 0.5;
             playerY = safeY;
             playerZ = spawnZ - 8.0;
             botBaseX = spawnX + 0.5;
             botBaseZ = spawnZ + 8.0;
             botY = safeY;
+            UnstableSMPPractice.LOGGER.info("[USP] Bundled fight world detected; anchoring session at spawn ({}, {}, {}) safeY={}",
+                    spawnX, world.getSpawnPos().getY(), spawnZ, safeY);
         } else {
             ArenaManager.prepare(world, mapId);
             playerX = ArenaManager.CENTER_X;
@@ -83,13 +92,69 @@ public final class PracticeSession {
         player.teleport(world, playerX, playerY, playerZ, 0.0f, 0.0f);
         SoldierFactory.applyKit(player, kit);
 
+        // Clean up any previous session for this player.
+        PracticeSession old = SESSIONS.remove(player.getUuid());
+        if (old != null) {
+            old.discardSoldiers(world);
+        }
+        // Also clear leftover tagged soldiers near the arena to avoid stale wins.
+        clearTaggedSoldiers(world, botBaseX, botY, botBaseZ, 128.0);
+
         PracticeSession session = new PracticeSession(player, levelId, mapId, kitId);
         session.spawn(world, level, botBaseX, botBaseZ, botY);
         SESSIONS.put(player.getUuid(), session);
 
-        player.sendMessage(Text.literal("[Unstable SMP Practice] Level " + levelId + ": " + level.name), false);
-        UnstableSMPPractice.LOGGER.info("USP_SESSION_START: level={} kit={} soldiers={}",
-                levelId, kitId, session.soldiers.size());
+        player.sendMessage(Text.literal("[Unstable SMP Practice] " + level.name + " | kit=" + kit.name() + " | bots=" + session.soldiers.size()), false);
+        UnstableSMPPractice.LOGGER.info("USP_SESSION_START: mode={} fight={} kit={} soldiers={} bundled={}",
+                levelId, mapId, kitId, session.soldiers.size(), isBundledFightWorld);
+    }
+
+    private static boolean isBundledFightWorld(ServerWorld world) {
+        String levelName = world.getServer().getSaveProperties().getLevelName();
+        if (levelName != null) {
+            String lower = levelName.toLowerCase();
+            if (lower.contains("law fight") || lower.contains("null fight")
+                    || lower.contains("unstablesmp_lawfight") || lower.contains("unstablesmp_nullfight")) {
+                return true;
+            }
+        }
+        try {
+            java.nio.file.Path root = world.getServer().getSavePath(WorldSavePath.ROOT);
+            String folder = root.getFileName() == null ? "" : root.getFileName().toString().toLowerCase();
+            if (folder.contains("unstablesmp_lawfight") || folder.contains("unstablesmp_nullfight")
+                    || folder.contains("law fight") || folder.contains("null fight")) {
+                return true;
+            }
+        } catch (Exception ignored) {
+            // Fall through to false; detection is best-effort.
+        }
+        return false;
+    }
+
+    private static int findSafeY(ServerWorld world, int x, int hintY, int z) {
+        net.minecraft.util.math.BlockPos.Mutable pos = new net.minecraft.util.math.BlockPos.Mutable(x, hintY, z);
+        int top = Math.min(world.getTopY() - 2, hintY + 64);
+        int bottom = Math.max(world.getBottomY() + 1, hintY - 64);
+        // Prefer first air space with solid ground at or above hint.
+        for (int y = hintY; y <= top; y++) {
+            pos.set(x, y, z);
+            net.minecraft.util.math.BlockPos below = pos.down();
+            if (world.getBlockState(pos).isAir()
+                    && world.getBlockState(pos.up()).isAir()
+                    && world.getBlockState(below).isSolidBlock(world, below)) {
+                return y;
+            }
+        }
+        for (int y = hintY - 1; y >= bottom; y--) {
+            pos.set(x, y, z);
+            net.minecraft.util.math.BlockPos below = pos.down();
+            if (world.getBlockState(pos).isAir()
+                    && world.getBlockState(pos.up()).isAir()
+                    && world.getBlockState(below).isSolidBlock(world, below)) {
+                return y;
+            }
+        }
+        return hintY;
     }
 
     private void spawn(ServerWorld world, ContentData.LevelDef level, double botBaseX, double botBaseZ, double botY) {
@@ -117,6 +182,54 @@ public final class PracticeSession {
             total += wave.count;
         }
         return total;
+    }
+
+    private void discardSoldiers(ServerWorld world) {
+        for (UUID id : soldiers) {
+            Entity e = world.getEntity(id);
+            if (e != null) e.discard();
+        }
+        soldiers.clear();
+        missingTicks.clear();
+    }
+
+    private static void clearTaggedSoldiers(ServerWorld world, double x, double y, double z, double radius) {
+        Box box = new Box(x - radius, y - 64, z - radius, x + radius, y + 128, z + radius);
+        for (Entity e : world.getOtherEntities(null, box, ent -> ent.getCommandTags().contains(SoldierFactory.SOLDIER_TAG))) {
+            e.discard();
+        }
+    }
+
+    private static ContentData.LevelDef createLevelFromMode(FightMode mode, FightType fightType) {
+        ContentData.LevelDef def = new ContentData.LevelDef();
+        def.id = mode.ordinal() + 1;
+        def.name = mode.displayName + " " + fightType.displayName;
+        def.description = "Fight " + mode.botCount + " bots (" + fightType.displayName + ")";
+        def.waves = new java.util.ArrayList<>();
+        int remaining = Math.max(1, mode.botCount);
+        // Bosses for big modes; keep counts sane for runtime.
+        if (mode == FightMode.ONE_V_THOUSAND) {
+            ContentData.WaveDef boss = new ContentData.WaveDef();
+            boss.kind = "null";
+            boss.count = 1;
+            def.waves.add(boss);
+            remaining -= 1;
+        }
+        if (mode == FightMode.ONE_V_HUNDRED || mode == FightMode.ONE_V_THOUSAND) {
+            ContentData.WaveDef elite = new ContentData.WaveDef();
+            elite.kind = "elite";
+            elite.count = mode == FightMode.ONE_V_THOUSAND ? 25 : 10;
+            elite.count = Math.min(elite.count, Math.max(0, remaining));
+            if (elite.count > 0) {
+                def.waves.add(elite);
+                remaining -= elite.count;
+            }
+        }
+        ContentData.WaveDef normal = new ContentData.WaveDef();
+        normal.kind = "normal";
+        normal.count = Math.max(0, remaining);
+        if (normal.count > 0) def.waves.add(normal);
+        return def;
     }
 
     public static void tick(MinecraftServer server) {
@@ -150,13 +263,24 @@ public final class PracticeSession {
 
         Iterator<UUID> iterator = soldiers.iterator();
         while (iterator.hasNext()) {
-            Entity soldier = player.getServerWorld().getEntity(iterator.next());
-            if (soldier == null || !soldier.isAlive()) {
-                iterator.remove();
+            UUID id = iterator.next();
+            Entity soldier = player.getServerWorld().getEntity(id);
+            if (soldier != null && soldier.isAlive()) {
+                missingTicks.remove(id);
+                continue;
             }
+            // A missing entity can mean "unloaded chunk" or "not spawned yet in edge cases".
+            // Do not count it as dead until it has been missing for a grace period.
+            int missing = missingTicks.getOrDefault(id, 0) + 1;
+            if (soldier == null && missing < MISSING_ENTITY_GRACE_TICKS) {
+                missingTicks.put(id, missing);
+                continue;
+            }
+            missingTicks.remove(id);
+            iterator.remove();
         }
 
-        if (soldiers.isEmpty()) {
+        if (soldiers.isEmpty() && ticks >= WIN_GRACE_TICKS) {
             finished = true;
             ServerPlayNetworking.send(player, new PracticeNetworking.WinPayload(levelId, mapId, kitId, ticks));
             UnstableSMPPractice.LOGGER.info("USP_SESSION_WIN: level={} ticks={} seconds={}",

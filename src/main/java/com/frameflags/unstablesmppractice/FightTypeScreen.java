@@ -6,7 +6,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
 @Environment(EnvType.CLIENT)
@@ -29,46 +28,41 @@ public final class FightTypeScreen extends Screen {
         for (FightType type : FightType.values()) {
             final FightType t = type;
             int y = startY + index * (rowHeight + 4);
-            this.addDrawableChild(ButtonWidget.builder(
+            this.addDrawableChild(new USPButton(listX + 24, y, listWidth - 24, rowHeight,
                     Text.literal(type.displayName + "  -  " + type.description),
                     button -> {
                         selected = t;
                         status = "Selected: " + t.displayName;
-                    })
-                    .dimensions(listX + 24, y, listWidth - 24, rowHeight)
-                    .build());
+                    }, t == FightType.LAW_FIGHT ? 0xFF55AA55 : 0xFFCC5555));
             index++;
         }
 
         int btnY = startY + FightType.values().length * (rowHeight + 4) + 8;
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("NEXT (Select Mode)"),
+        this.addDrawableChild(USPButton.primary(listX, btnY, listWidth, 30,
+                Text.literal("NEXT (Select Mode)"),
                 button -> {
                     if (this.client != null) {
                         this.client.setScreen(new FightModeScreen(selected));
                     }
-                })
-                .dimensions(listX, btnY, listWidth, 30)
-                .build());
+                }));
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Vanilla Worlds"),
+        this.addDrawableChild(USPButton.secondary(listX, btnY + 38, listWidth / 2 - 4, 24,
+                Text.literal("Vanilla Worlds"),
                 button -> {
                     MinecraftClient client = this.client;
                     if (client != null) {
                         UnstableSMPPracticeClient.allowWorldSelect = true;
                         client.setScreen(new SelectWorldScreen(this));
                     }
-                })
-                .dimensions(listX, btnY + 38, listWidth / 2 - 4, 24)
-                .build());
+                }));
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Back"),
+        this.addDrawableChild(USPButton.secondary(listX + listWidth / 2 + 4, btnY + 38, listWidth / 2 - 4, 24,
+                Text.literal("Back"),
                 button -> {
                     if (this.client != null) {
                         this.client.setScreen(null);
                     }
-                })
-                .dimensions(listX + listWidth / 2 + 4, btnY + 38, listWidth / 2 - 4, 24)
-                .build());
+                }));
     }
 
     @Override

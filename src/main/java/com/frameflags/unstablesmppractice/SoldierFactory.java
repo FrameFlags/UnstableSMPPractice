@@ -27,53 +27,13 @@ public final class SoldierFactory {
     private SoldierFactory() {
     }
 
-    public static void applyKit(ServerPlayerEntity player, ContentData.KitDef kit) {
-        World world = player.getWorld();
-        Registry<net.minecraft.enchantment.Enchantment> enchantments =
-                world.getRegistryManager().get(RegistryKeys.ENCHANTMENT);
-
-        for (ContentData.KitItem kitItem : kit.items) {
-            if (kitItem == null || kitItem.item == null) {
-                continue;
-            }
-            Identifier id = Identifier.tryParse(kitItem.item);
-            if (id == null) {
-                continue;
-            }
-            Item item = Registries.ITEM.get(id);
-            if (item == null || item == Items.AIR) {
-                continue;
-            }
-            ItemStack stack = new ItemStack(item, Math.max(1, kitItem.count));
-            if (kitItem.enchantments != null) {
-                for (var entry : kitItem.enchantments.entrySet()) {
-                    Identifier enchantId = Identifier.tryParse(entry.getKey());
-                    RegistryEntry<net.minecraft.enchantment.Enchantment> enchantment =
-                            enchantId == null ? null : enchantments.getEntry(enchantId).orElse(null);
-                    if (enchantment != null && entry.getValue() != null) {
-                        stack.addEnchantment(enchantment, entry.getValue());
-                    }
-                }
-            }
-            EquipmentSlot slot = slotFor(kitItem.item);
-            if (slot != null) {
-                player.equipStack(slot, stack);
-            } else {
-                player.getInventory().insertStack(stack);
-            }
-        }
-
-        setBase(player, EntityAttributes.GENERIC_MAX_HEALTH, 20.0 + kit.health_bonus);
-        player.setHealth(player.getMaxHealth());
-        setBase(player, EntityAttributes.GENERIC_ATTACK_DAMAGE, 1.0 + kit.damage_bonus);
-        setBase(player, EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.1 + kit.speed_bonus);
+    public static void applyKit(ServerPlayerEntity player, KitDefinition kit) {
+        KitApplier.apply(player, kit);
     }
 
     public static MobEntity spawnSoldier(ServerWorld world, String kind, double x, double y, double z) {
         boolean elite = "elite".equals(kind);
         boolean nullSoldier = "null".equals(kind);
-        Registry<net.minecraft.enchantment.Enchantment> enchantments =
-                world.getRegistryManager().get(RegistryKeys.ENCHANTMENT);
 
         MobEntity soldier;
         if (nullSoldier) {
@@ -91,22 +51,7 @@ public final class SoldierFactory {
             zombie.setCanPickUpLoot(false);
         }
 
-        String weapon = nullSoldier ? "minecraft:netherite_sword" : elite ? "minecraft:diamond_sword" : "minecraft:iron_sword";
-        int weaponLevel = nullSoldier ? 5 : elite ? 3 : 1;
-        soldier.equipStack(EquipmentSlot.MAINHAND,
-                enchanted(world, enchantments, weapon, "minecraft:sharpness", weaponLevel));
-        String chest = nullSoldier ? "minecraft:netherite_chestplate" : elite ? "minecraft:diamond_chestplate" : "minecraft:iron_chestplate";
-        String helmet = nullSoldier ? "minecraft:netherite_helmet" : elite ? "minecraft:diamond_helmet" : "minecraft:iron_helmet";
-        soldier.equipStack(EquipmentSlot.CHEST,
-                enchanted(world, enchantments, chest, "minecraft:protection", nullSoldier ? 4 : elite ? 2 : 1));
-        soldier.equipStack(EquipmentSlot.HEAD,
-                enchanted(world, enchantments, helmet, "minecraft:protection", nullSoldier ? 4 : elite ? 2 : 1));
-        if (elite || nullSoldier) {
-            soldier.equipStack(EquipmentSlot.LEGS,
-                    enchanted(world, enchantments, "minecraft:diamond_leggings", "minecraft:protection", 2));
-            soldier.equipStack(EquipmentSlot.FEET,
-                    enchanted(world, enchantments, "minecraft:diamond_boots", "minecraft:protection", 2));
-        }
+        applyBotLoadout(soldier, kind);
 
         setBase(soldier, EntityAttributes.GENERIC_MAX_HEALTH, nullSoldier ? 120.0 : elite ? 60.0 : 30.0);
         setBase(soldier, EntityAttributes.GENERIC_ATTACK_DAMAGE, nullSoldier ? 12.0 : elite ? 7.0 : 4.0);
@@ -116,6 +61,36 @@ public final class SoldierFactory {
 
         world.spawnEntity(soldier);
         return soldier;
+    }
+
+    private static void applyBotLoadout(MobEntity soldier, String kind) {
+        // Prefer real PrimeBot-derived kits for bot setup.
+        String kitId = switch (kind) {
+            case "elite" -> "nethpot";
+            case "null" -> "mace";
+            default -> "smp";
+        };
+        KitDefinition kit = PracticeContent.kit(kitId);
+        if (kit != null) {
+            KitApplier.applyToMob(soldier, kit);
+            return;
+        }
+
+        // Fallback to simple gear if kits unavailable.
+        Registry<net.minecraft.enchantment.Enchantment> enchantments =
+                soldier.getWorld().getRegistryManager().get(RegistryKeys.ENCHANTMENT);
+        boolean elite = "elite".equals(kind);
+        boolean nullSoldier = "null".equals(kind);
+        String weapon = nullSoldier ? "minecraft:netherite_sword" : elite ? "minecraft:diamond_sword" : "minecraft:iron_sword";
+        int weaponLevel = nullSoldier ? 5 : elite ? 3 : 1;
+        soldier.equipStack(EquipmentSlot.MAINHAND,
+                enchanted(soldier.getWorld(), enchantments, weapon, "minecraft:sharpness", weaponLevel));
+        String chest = nullSoldier ? "minecraft:netherite_chestplate" : elite ? "minecraft:diamond_chestplate" : "minecraft:iron_chestplate";
+        String helmet = nullSoldier ? "minecraft:netherite_helmet" : elite ? "minecraft:diamond_helmet" : "minecraft:iron_helmet";
+        soldier.equipStack(EquipmentSlot.CHEST,
+                enchanted(soldier.getWorld(), enchantments, chest, "minecraft:protection", nullSoldier ? 4 : elite ? 2 : 1));
+        soldier.equipStack(EquipmentSlot.HEAD,
+                enchanted(soldier.getWorld(), enchantments, helmet, "minecraft:protection", nullSoldier ? 4 : elite ? 2 : 1));
     }
 
     private static ItemStack enchanted(World world, Registry<net.minecraft.enchantment.Enchantment> enchantments,
