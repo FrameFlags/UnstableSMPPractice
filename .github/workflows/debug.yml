@@ -1,0 +1,11 @@
+name: Debug
+on: workflow_dispatch
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: List tuning dir
+        run: ls -la src/main/java/com/frameflags/unstablesmppractice/primebot/tuning/ 2>&1 | head -5
+      - name: Find HumanizationSettings
+        run: find . -name "HumanizationSettings.java" 2>&1
