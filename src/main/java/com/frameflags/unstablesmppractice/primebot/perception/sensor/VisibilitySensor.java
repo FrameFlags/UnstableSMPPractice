@@ -1,0 +1,72 @@
+package com.frameflags.unstablesmppractice.primebot.perception.sensor;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.world.World;
+import com.frameflags.unstablesmppractice.primebot.bot.PrimeBotPlayerEntity;
+import com.frameflags.unstablesmppractice.primebot.perception.spatial.DistanceMath;
+import com.frameflags.unstablesmppractice.primebot.perception.spatial.RaycastUtil;
+import com.frameflags.unstablesmppractice.primebot.perception.spatial.VisibilityStatus;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Sensor responsible for evaluating visual line of sight and occlusion against world geometry.
+ */
+public final class VisibilitySensor {
+
+    public static final double DEFAULT_MAX_VISUAL_DISTANCE = 48.0;
+
+    private final double maxVisualDistance;
+    private final Map<Integer, CachedVisibility> cache = new ConcurrentHashMap<>();
+
+    private record CachedVisibility(VisibilityStatus status, long tick) {}
+
+    public VisibilitySensor() {
+        this(DEFAULT_MAX_VISUAL_DISTANCE);
+    }
+
+    public VisibilitySensor(double maxVisualDistance) {
+        this.maxVisualDistance = maxVisualDistance;
+    }
+
+    public VisibilityStatus checkVisibility(World world, PrimeBotPlayerEntity bot, Entity target, long currentTick) {
+        if (world == null || bot == null || target == null || !target.isAlive()) {
+            return VisibilityStatus.INVALID;
+        }
+
+        ServerPlayerEntity entity = bot.getEntity();
+        if (entity == null) {
+            return VisibilityStatus.INVALID;
+        }
+
+        if (entity == target) {
+            return VisibilityStatus.VISIBLE;
+        }
+
+        double distSq = DistanceMath.squaredDistance3D(entity.getEyePos(), target.getEyePos());
+        if (distSq > maxVisualDistance * maxVisualDistance) {
+            return VisibilityStatus.OUT_OF_RANGE;
+        }
+
+        CachedVisibility cached = cache.get(target.getId());
+        if (cached != null && cached.tick() == currentTick) {
+            return cached.status();
+        }
+
+        boolean canSee = RaycastUtil.canSeeEntity(world, entity, target);
+        VisibilityStatus status = canSee ? VisibilityStatus.VISIBLE : VisibilityStatus.OCCLUDED;
+
+        cache.put(target.getId(), new CachedVisibility(status, currentTick));
+        return status;
+    }
+
+    public void purgeOldCache(long currentTick) {
+        cache.values().removeIf(c -> currentTick - c.tick() > 2);
+    }
+
+    public void clear() {
+        cache.clear();
+    }
+}
