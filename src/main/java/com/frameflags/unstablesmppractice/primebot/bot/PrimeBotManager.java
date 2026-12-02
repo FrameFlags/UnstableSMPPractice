@@ -24,6 +24,7 @@ import java.util.Locale;
 public final class PrimeBotManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("primebot");
+    private static final int RESPAWN_DELAY_TICKS = 20;
 
     private final MinecraftServer server;
     private final Map<UUID, PrimeBotPlayerEntity> botsById = new LinkedHashMap<>();
@@ -33,8 +34,6 @@ public final class PrimeBotManager {
     private final Map<UUID, PendingDeath> pendingDeaths = new LinkedHashMap<>();
     private final TickBudget tickBudget = new TickBudget();
     private volatile boolean respawnBots = true;
-
-    private static final int RESPAWN_DELAY_TICKS = 20;
 
     public PrimeBotManager(MinecraftServer server) {
         this.server = Objects.requireNonNull(server);
@@ -151,8 +150,6 @@ public final class PrimeBotManager {
         return removed;
     }
 
-    private static final int RESPAWN_DELAY_TICKS = 20;
-
     private record PendingDeath(long notBefore, boolean respawn) {}
 
     private final Map<UUID, PendingDeath> pendingDeaths = new LinkedHashMap<>();
@@ -162,7 +159,7 @@ public final class PrimeBotManager {
         bot.handleDeath();
         if (bot.getLifecycle() == BotLifecycle.DEAD) {
             pendingDeaths.putIfAbsent(bot.getId(),
-                    new PendingDeath((long) server.getTicks() + 20, respawnBots));
+                    new PendingDeath((long) server.getTicks() + RESPAWN_DELAY_TICKS, respawnBots));
         }
     }
 
@@ -196,7 +193,7 @@ public final class PrimeBotManager {
             if (bot.getLifecycle() == BotLifecycle.ACTIVE) {
                 it.remove();
             } else {
-                entry.setValue(new PendingDeath(serverTick + 20, true));
+                entry.setValue(new PendingDeath(serverTick + RESPAWN_DELAY_TICKS, true));
             }
         }
     }
