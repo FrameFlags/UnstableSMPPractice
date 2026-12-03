@@ -21,6 +21,15 @@ import java.util.Optional;
 /**
  * Resolves a validated {@link KitDefinition} against the live item registry and
  * writes it into a spawned player's inventory.
+ *
+ * <p>This is the only place a kit touches the game. Combat and decision code
+ * never see kit ids: they read the resulting inventory through the existing
+ * capability snapshot, so a kit is just a different starting loadout.
+ *
+ * <p>Unknown items and item components that fail vanilla validation are skipped
+ * with a warning instead of failing the spawn. That keeps a world loadable after
+ * a mod or datapack removes an item, while the parser still rejects malformed
+ * ids before they reach this point.
  */
 public final class KitApplier {
 
@@ -39,7 +48,7 @@ public final class KitApplier {
         // resolve them: the codec would drop the component and hand back a
         // partial stack. RegistryOps is what makes the enchantment survive.
         RegistryOps<JsonElement> ops = RegistryOps.of(
-                JsonOps.INSTANCE, player.getWorld().getRegistryManager());
+                JsonOps.INSTANCE, player.getEntityWorld().getRegistryManager());
         for (KitEntry entry : kit.entries()) {
             String itemId = entry.itemId();
             Identifier identifier = Identifier.tryParse(itemId);
@@ -76,7 +85,8 @@ public final class KitApplier {
             inventory.setStack(entry.slot().inventoryIndex(), stack);
         }
 
-        // The kit carries the original hotbar selection.
+        // The kit carries the original hotbar selection, so a ClientKits loadout
+        // keeps its sword in the slot the author used instead of always slot 0.
         inventory.selectedSlot = kit.selectedHotbar();
     }
 }

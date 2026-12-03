@@ -4,6 +4,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Immutable snapshot of a synthesized threat condition.
+ * Represents an immediate danger to PrimeBot identified during perception synthesis.
  */
 public record ThreatObservation(
     ThreatCategory category,

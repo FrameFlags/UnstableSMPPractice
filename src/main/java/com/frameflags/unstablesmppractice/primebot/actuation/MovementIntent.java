@@ -2,6 +2,21 @@ package com.frameflags.unstablesmppractice.primebot.actuation;
 
 import net.minecraft.util.math.MathHelper;
 
+/**
+ * Immutable representation of high-level continuous movement intent requested by a bot.
+ *
+ * <p>Values are continuous normalized floats {@code [-1.0, +1.0]} rather than binary booleans,
+ * allowing subtle strafing, variable pacing, or analog controller simulation in future phases.
+ *
+ * <h2>Conventions</h2>
+ * <ul>
+ *   <li>{@code forward}: {@code +1.0} = maximum forward, {@code -1.0} = maximum backward.</li>
+ *   <li>{@code strafe}: {@code +1.0} = maximum left, {@code -1.0} = maximum right (Minecraft convention).</li>
+ *   <li>{@code sprint}: whether sprinting is requested.</li>
+ *   <li>{@code sneak}: whether sneaking/crouching is requested.</li>
+ *   <li>{@code jump}: whether continuous jumping (e.g. bunny-hopping) is held down.</li>
+ * </ul>
+ */
 public record MovementIntent(
         float forward,
         float strafe,

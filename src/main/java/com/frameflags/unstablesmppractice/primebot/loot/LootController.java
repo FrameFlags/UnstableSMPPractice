@@ -153,7 +153,7 @@ public final class LootController {
 
     private List<LootFacts.Candidate> collect(ServerPlayerEntity self, WorldState state) {
         List<LootFacts.Candidate> candidates = new ArrayList<>();
-        Vec3d feet = self.getEntityPos();
+        Vec3d feet = self.getPos();
         double radiusSq = LootSolver.MAX_RADIUS * LootSolver.MAX_RADIUS;
 
         for (EntityObservation observation : state.entities().values()) {
@@ -169,7 +169,7 @@ public final class LootController {
             ItemStack stack = item.getStack();
             if (stack == null || stack.isEmpty()) continue;
 
-            double distance = feet.distanceTo(item.getEntityPos());
+            double distance = feet.distanceTo(item.getPos());
             if (distance > LootSolver.MAX_RADIUS) continue;
 
             ItemDescriptor descriptor = descriptors.extract(stack, InventorySlot.main(0));

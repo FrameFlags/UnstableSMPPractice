@@ -10,7 +10,8 @@ package com.frameflags.unstablesmppractice.primebot.combat;
 public record DamageWindowPlan(
     Instance winner,
     double expectedDamage,
-    int ticksUntilOpen) {
+    int ticksUntilOpen
+) {
 
     /** The damage instances PrimeBot can spend a window on. */
     public enum Instance {

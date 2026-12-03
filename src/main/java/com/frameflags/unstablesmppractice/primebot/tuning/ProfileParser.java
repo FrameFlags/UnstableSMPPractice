@@ -13,6 +13,13 @@ import java.util.Set;
 
 /**
  * Strict parser for {@code data/primebot/profiles/<id>.json}.
+ *
+ * <p>Gson is used only as a tree reader. Every field is checked by hand so
+ * unknown keys, wrong types, fractional integers and out-of-range values all
+ * fail with a path-qualified message instead of silently becoming zero.
+ *
+ * <p>Weights are partial overrides: a profile that only sets
+ * {@code melee_engage} keeps the duelist defaults for every other goal.
  */
 public final class ProfileParser {
 
@@ -24,6 +31,7 @@ public final class ProfileParser {
             "aim_error_degrees", "reaction_delay_ticks", "miss_chance", "cadence_jitter",
             "knockback_delay_ticks");
 
+    /** The original four stay required; knockback delay is an optional addition. */
     private static final Set<String> REQUIRED_HUMANIZATION_KEYS = Set.of(
             "aim_error_degrees", "reaction_delay_ticks", "miss_chance", "cadence_jitter");
 
@@ -31,6 +39,13 @@ public final class ProfileParser {
 
     private ProfileParser() {}
 
+    /**
+     * Parses one JSON document.
+     *
+     * @param expectedId filename stem; must match the document's {@code id}
+     * @param json       raw UTF-8 document contents
+     * @throws TuningValidationException on syntax or schema failure
+     */
     public static BotProfile parse(String expectedId, String json) throws TuningValidationException {
         if (expectedId == null || expectedId.isBlank()) {
             throw new TuningValidationException("profile filename must not be blank");
@@ -91,7 +106,7 @@ public final class ProfileParser {
                     PlaystyleProfile.MAX_SCORE_JITTER));
         }
 
-        HumanizationSettings humanization = HumanizationSettings.perfect();
+        HumanizationSettings humanization = HumanizationSettings.PERFECT;
         JsonElement humanizationElement = root.get("humanization");
         if (humanizationElement != null) {
             if (!humanizationElement.isJsonObject()) {
@@ -214,4 +229,3 @@ public final class ProfileParser {
         return (int) value;
     }
 }
-

@@ -372,7 +372,7 @@ public final class NavigationController {
             return;
         }
 
-        Vec3d feet = self.getEntityPos();
+        Vec3d feet = self.getPos();
         double dx = feet.x - blastAnchor.x;
         double dz = feet.z - blastAnchor.z;
         if (dx * dx + dz * dz >= BLAST_FLEE_DESTINATION * BLAST_FLEE_DESTINATION) {
@@ -419,9 +419,9 @@ public final class NavigationController {
             if (observation != null) {
                 Entity target = self.getEntityWorld().getEntityById(observation.entityId());
                 Vec3d targetPos = target != null && !target.isRemoved() && target.isAlive()
-                        ? target.getEntityPos()
+                        ? target.getPos()
                         : observation.base().pos();
-                Vec3d feet = self.getEntityPos();
+                Vec3d feet = self.getPos();
                 double desired = decision.plan().desiredRange();
                 double current = feet.distanceTo(targetPos);
                 if (desired > 0.0 && current < desired) {
@@ -446,7 +446,7 @@ public final class NavigationController {
             if (observation != null) {
                 Entity target = self.getEntityWorld().getEntityById(observation.entityId());
                 Vec3d targetPos = target != null && !target.isRemoved() && target.isAlive()
-                        ? target.getEntityPos()
+                        ? target.getPos()
                         : observation.base().pos();
                 double distance = self.getEyePos().distanceTo(targetPos);
 
@@ -577,7 +577,7 @@ public final class NavigationController {
             // Should not happen for PURSUIT, but never fight a movement writer.
             return;
         }
-        Vec3d feet = self.getEntityPos();
+        Vec3d feet = self.getPos();
         boolean longRun = !anchorPlaced && goal != null
                 && ChasePace.sprint(decision.winner(), horizontalSquared(feet, goal));
         // The route is still being searched, so the next sub-goal cell is the
@@ -610,7 +610,7 @@ public final class NavigationController {
                 partialRoute = result.partial();
                 waypointIndex = 0;
                 jumpCooldown = 0;
-                progressAnchor = self.getEntityPos();
+                progressAnchor = self.getPos();
                 progressTicks = 0;
                 status = NavigationStatus.FOLLOWING;
                 detail = partialRoute
@@ -649,7 +649,7 @@ public final class NavigationController {
                         DecisionSnapshot decision, Vec3d threatAim, boolean anchorPlaced) {
         navigatedTicks++;
         if (jumpCooldown > 0) jumpCooldown--;
-        Vec3d feet = self.getEntityPos();
+        Vec3d feet = self.getPos();
 
         int advanced = 0;
         while (waypointIndex < path.size()
@@ -889,7 +889,7 @@ public final class NavigationController {
         if (observation == null) return null;
         Entity target = self.getEntityWorld().getEntityById(observation.entityId());
         if (target != null && !target.isRemoved() && target.isAlive()) {
-            return target.getEntityPos().add(0.0, target.getHeight() * 0.5, 0.0);
+            return target.getPos().add(0.0, target.getHeight() * 0.5, 0.0);
         }
         return observation.base().pos();
     }
@@ -959,7 +959,7 @@ public final class NavigationController {
 
         double moved = Math.hypot(self.getX() - progressAnchor.x,
                 self.getZ() - progressAnchor.z);
-        progressAnchor = self.getEntityPos();
+        progressAnchor = self.getPos();
         progressTicks = 0;
 
         if (moved >= STUCK_PROGRESS || inWater || climbing) {
@@ -996,13 +996,13 @@ public final class NavigationController {
 
     private boolean waypointReached(ServerPlayerEntity self, NavigationStep step) {
         double vertical = step.move() == NavMove.SWIM ? SWIM_VERTICAL : WAYPOINT_VERTICAL;
-        return horizontalSquared(self.getEntityPos(), step.to())
+        return horizontalSquared(self.getPos(), step.to())
                     <= WAYPOINT_RADIUS * WAYPOINT_RADIUS
                 && Math.abs(self.getY() - step.to().y()) <= vertical;
     }
 
     private boolean goalReached(ServerPlayerEntity self, NavCell cell) {
-        return horizontalSquared(self.getEntityPos(), cell) <= GOAL_RADIUS * GOAL_RADIUS
+        return horizontalSquared(self.getPos(), cell) <= GOAL_RADIUS * GOAL_RADIUS
                 && Math.abs(self.getY() - cell.y()) <= 1.0;
     }
 

@@ -9,6 +9,10 @@ import java.util.Set;
 
 /**
  * Strict parser for {@code data/primebot/bots/<id>.json}.
+ *
+ * <p>Reference existence is deliberately not checked here. The loader resolves
+ * profile and kit ids against the merged registry, which is the only place that
+ * knows about saved config kits and code built-ins.
  */
 public final class BotDefinitionParser {
 

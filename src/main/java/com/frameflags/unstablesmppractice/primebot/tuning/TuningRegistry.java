@@ -13,6 +13,12 @@ import java.util.Set;
 
 /**
  * Immutable set of every loaded profile and kit.
+ *
+ * <p>The code built-ins are the final fallback. A datapack overlay is applied
+ * on top; the result is published with one volatile write so a spawn either
+ * sees the whole old registry or the whole new one. Existing bots keep the
+ * {@link BotProfile} object they spawned with, so a reload cannot change a
+ * fight already in progress.
  */
 public final class TuningRegistry {
 
@@ -44,17 +50,30 @@ public final class TuningRegistry {
         active = Objects.requireNonNull(registry, "registry");
     }
 
+    /**
+     * Applies datapack definitions over the built-ins. An override may replace
+     * a built-in id or add a new one; absent ids keep their built-in value.
+     */
     public static TuningRegistry overlay(Map<String, BotProfile> profileOverrides,
                                          Map<String, KitDefinition> kitOverrides) {
         return overlay(profileOverrides, kitOverrides, Map.of(), Map.of());
     }
 
+    /**
+     * Full precedence chain: code built-ins, then saved config kits, then
+     * datapack kits. A datapack kit with a saved kit's id wins, which matches
+     * the reload order and keeps a pack authoritative for its own ids.
+     */
     public static TuningRegistry overlay(Map<String, BotProfile> profileOverrides,
                                          Map<String, KitDefinition> kitOverrides,
                                          Map<String, KitDefinition> savedKits) {
         return overlay(profileOverrides, kitOverrides, savedKits, Map.of());
     }
 
+    /**
+     * Same chain plus datapack bot templates. Templates have no code built-in
+     * because the shipped example is a data file like any other pack's.
+     */
     public static TuningRegistry overlay(Map<String, BotProfile> profileOverrides,
                                          Map<String, KitDefinition> kitOverrides,
                                          Map<String, KitDefinition> savedKits,
@@ -72,6 +91,11 @@ public final class TuningRegistry {
         return new TuningRegistry(mergedProfiles, mergedKits, botOverrides);
     }
 
+    /**
+     * Returns a new registry with one kit installed over the active maps.
+     * Used by {@code save_kit}, which must not drop datapack or saved entries
+     * that are already loaded.
+     */
     public TuningRegistry withKit(KitDefinition kit) {
         Objects.requireNonNull(kit, "kit");
         Map<String, KitDefinition> merged = new LinkedHashMap<>(kits);
@@ -79,6 +103,11 @@ public final class TuningRegistry {
         return new TuningRegistry(profiles, merged, bots);
     }
 
+    /**
+     * Returns a new registry with one bot template installed. Used by the
+     * in-engine test so it can prove the spawn path without shipping a
+     * team-specific data file.
+     */
     public TuningRegistry withBot(BotDefinition bot) {
         Objects.requireNonNull(bot, "bot");
         Map<String, BotDefinition> merged = new LinkedHashMap<>(bots);
@@ -110,6 +139,10 @@ public final class TuningRegistry {
         return bots.keySet();
     }
 
+    /**
+     * Resolves a profile id with a safe fallback. Used by the programmatic
+     * spawn path, which must never fail because a datapack removed a profile.
+     */
     public BotProfile profileOrDefault(String id) {
         BotProfile profile = profiles.get(id);
         if (profile != null) {
@@ -140,13 +173,14 @@ public final class TuningRegistry {
 
     private static TuningRegistry buildBuiltIns() {
         PlaystyleProfile duelist = PlaystyleProfile.defaults();
+        // Perfect hands still need a standing mace habit; the JSON ships the same override.
         PlaystyleProfile masterDuelist = PlaystyleProfile.builder()
                 .weight(GoalType.MACE_DIVE, 1.2)
                 .build();
 
         Map<String, BotProfile> profiles = new LinkedHashMap<>();
         profiles.put("default", new BotProfile(
-                "default", duelist, HumanizationSettings.perfect()));
+                "default", duelist, HumanizationSettings.PERFECT));
         profiles.put("novice", new BotProfile(
                 "novice", duelist, new HumanizationSettings(10.0, 30, 0.18, 0.10)));
         profiles.put("intermediate", new BotProfile(

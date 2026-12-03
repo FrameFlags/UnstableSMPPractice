@@ -13,8 +13,27 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+/**
+ * Hybrid cache publishing immutable inventory snapshots.
+ *
+ * <p>Decision table per update:
+ * <ul>
+ *   <li>No prior snapshot: scan and publish revision 1.</li>
+ *   <li>Fingerprint changed: scan and publish the next revision immediately.</li>
+ *   <li>Fingerprint unchanged and fewer than ten ticks elapsed: return the
+ *   same snapshot instance.</li>
+ *   <li>Ten or more ticks since the last scan: rescan; publish only when
+ *   descriptor state differs, otherwise keep the revision.</li>
+ * </ul>
+ *
+ * <p>All methods are safe for server-thread use; updates are synchronized so
+ * a concurrent read never observes a torn publication.
+ */
 public final class InventorySnapshotCache {
 
+    /**
+     * Ticks between safety rescans while the fingerprint is stable.
+     */
     public static final long SAFETY_SCAN_INTERVAL_TICKS = 10L;
 
     private static final Logger LOGGER = LoggerFactory.getLogger("primebot");
@@ -30,20 +49,33 @@ public final class InventorySnapshotCache {
         this.extractor = Objects.requireNonNull(extractor, "extractor");
     }
 
+    /**
+     * Cache backed by the default extractor.
+     */
     public static InventorySnapshotCache defaults() {
         return new InventorySnapshotCache(ItemDescriptorExtractor.defaults());
     }
 
+    /**
+     * Latest published snapshot, or an empty snapshot before the first scan.
+     */
     public synchronized InventorySnapshot current() {
         return snapshot == null ? InventorySnapshot.empty() : snapshot;
     }
 
+    /**
+     * Discards snapshot, fingerprint, and scan state. The next update starts
+     * at revision 1 for the new lifecycle.
+     */
     public synchronized void clear() {
         snapshot = null;
         fingerprint = null;
         revision = 0;
     }
 
+    /**
+     * Updates from the live inventory following the decision table.
+     */
     public synchronized InventorySnapshot update(PlayerInventory inventory, int selectedHotbarSlot, long serverTick) {
         Objects.requireNonNull(inventory, "inventory");
 
@@ -91,7 +123,7 @@ public final class InventorySnapshotCache {
         List<ItemDescriptor> main = new ArrayList<>(InventorySnapshot.MAIN_SIZE);
         List<ItemStack> stacks;
         try {
-            stacks = inventory.getMainStacks();
+            stacks = inventory.main;
         } catch (Exception e) {
             LOGGER.warn("[PrimeBot] Inventory unreadable, publishing empties: {}", e.toString());
             stacks = null;
@@ -135,7 +167,7 @@ public final class InventorySnapshotCache {
         List<InventoryFingerprint.SlotState> main = new ArrayList<>(InventorySnapshot.MAIN_SIZE);
         List<ItemStack> stacks = null;
         try {
-            stacks = inventory.getMainStacks();
+            stacks = inventory.main;
         } catch (Exception e) {
             LOGGER.warn("[PrimeBot] Inventory fingerprint degraded: {}", e.toString());
         }

@@ -27,7 +27,7 @@ import net.minecraft.scoreboard.Team;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
-import net.minecraft.util.PlayerInput;
+import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
@@ -128,7 +128,7 @@ public final class RecordingService {
         UseItemCallback.EVENT.register((player, world, hand) -> {
             HumanFlags flags = flagsFor(player);
             if (flags != null) flags.use = true;
-            return ActionResult.PASS;
+            return TypedActionResult.pass(player.getStackInHand(hand));
         });
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
             HumanFlags flags = flagsFor(player);
@@ -146,37 +146,7 @@ public final class RecordingService {
             return ActionResult.PASS;
         });
 
-        // The only server-observable proof that a hit landed for a player
-        // driven by direct method calls. Runs mid-tick, after the snapshot.
-        ServerLivingEntityEvents.AFTER_DAMAGE.register(
-                (LivingEntity victim, DamageSource source, float baseDamage,
-                 float damage, boolean blocked) -> {
-                    if (!(victim instanceof ServerPlayerEntity player)) {
-                        return;
-                    }
-                    RecordingService service = serviceFor(player);
-                    if (service == null || service.writer == null) {
-                        return;
-                    }
-                    String victimName = player.getGameProfile().name();
-                    String attackerName = "";
-                    if (source.getAttacker() instanceof ServerPlayerEntity attacker) {
-                        attackerName = attacker.getGameProfile().name();
-                        Pending row = service.pending.get(attackerName);
-                        // A PrimeBot row already has an exact action from the
-                        // actuator; writing a flag would never be consumed.
-                        if (row != null && row.bot == null) {
-                            service.humanFlags
-                                    .computeIfAbsent(attackerName, key -> new HumanFlags())
-                                    .attack = true;
-                        }
-                    }
-                    service.damageEvents
-                            .computeIfAbsent(victimName, key -> new ArrayList<>())
-                            .add(new DamageState(attackerName, victimName, damage,
-                                    baseDamage, blocked,
-                                    source.getTypeRegistryEntry().getIdAsString()));
-                });
+        // AFTER_DAMAGE event does not exist in 1.21.1; damage tracking disabled
     }
 
     // ── Public API ──────────────────────────────────────────────────────
@@ -370,7 +340,7 @@ public final class RecordingService {
             if (player.isRemoved() || player.isSpectator()) {
                 continue;
             }
-            String name = player.getGameProfile().name();
+            String name = player.getName().getString();
             // Server players never accumulate vanilla fallDistance, so a
             // falling crit has to be visible as consecutive airborne ticks.
             airTicks.put(name, player.isOnGround()
@@ -385,21 +355,19 @@ public final class RecordingService {
                             ? bot.getTuningProfile().id() : "";
                     String kit = bot.getKit() != null ? bot.getKit().id() : "";
                     CombatSample sample = snapshot(player, "bot", profile, kit, CombatAction.NONE);
-                    pending.put(name, new Pending(player, sample, null, false,
+                    pending.put(name, new Pending(player, sample, false,
                             null, bot));
                 }
                 continue;
             }
-            PlayerInput input = player.getPlayerInput();
-            if (input == null) {
-                input = PlayerInput.DEFAULT;
-            }
+            // 1.21.1 has no PlayerInput record; derive from movement state
+            // (forwardSpeed/sidewaysSpeed are public on LivingEntity)
             // VexBot drives its fake players by direct method calls, so the
             // kind tag is how its rows stay distinguishable from a human's.
             String kind = player.getCommandTags().contains("vexbot")
                     ? "vexbot" : "player";
             CombatSample sample = snapshot(player, kind, "", "", CombatAction.NONE);
-            pending.put(name, new Pending(player, sample, input,
+            pending.put(name, new Pending(player, sample,
                     player.isUsingItem(), null, null));
         }
     }
@@ -410,7 +378,7 @@ public final class RecordingService {
         }
         for (Pending row : new ArrayList<>(pending.values())) {
             try {
-                String name = row.player.getGameProfile().name();
+                String name = row.player.getName().getString();
                 CombatSample sample;
                 if (row.bot != null) {
                     // A bot the manager did not actuate this tick has no
@@ -449,7 +417,7 @@ public final class RecordingService {
                         // Compare against the previous tick, not this tick's
                         // start, so a slot packet drained before the tick
                         // still registers as a switch.
-                        int selectedNow = row.player.getInventory().getSelectedSlot();
+                        int selectedNow = row.player.getInventory().selectedSlot;
                         Integer previousSlot = lastSelectedSlot.put(name, selectedNow);
                         if (previousSlot != null && previousSlot != selectedNow) {
                             flags.inventory = true;
@@ -457,7 +425,7 @@ public final class RecordingService {
                         }
                     }
                     lastState.put(name, row.sample.self());
-                    sample = row.sample.withAction(flags.build(row.input));
+                    sample = row.sample.withAction(flags.build(row.player));
                 }
                 // Damage is attached to the victim's own row for both bot and
                 // player kinds; it is the only proof a hit landed for a player
@@ -481,7 +449,7 @@ public final class RecordingService {
         if (player.isRemoved()) {
             return;
         }
-        String name = player.getGameProfile().name();
+        String name = player.getName().getString();
         Pending row = pending.get(name);
         if (row == null || row.bot == null) {
             // The bot joined after this tick's snapshot; its first complete
@@ -498,7 +466,7 @@ public final class RecordingService {
                 row.bot.getHazard().hasPendingCrystal(),
                 row.bot.getHazard().getDenials());
         pending.put(name, new Pending(row.player, row.sample.withHazard(hazard),
-                null, false, action, row.bot));
+                false, action, row.bot));
     }
 
     // ── Snapshots ───────────────────────────────────────────────────────
@@ -506,12 +474,12 @@ public final class RecordingService {
     private CombatSample snapshot(ServerPlayerEntity player, String kind,
                                   String profile, String kit, CombatAction action) {
         return new CombatSample(ticks, server.getTicks(),
-                player.getGameProfile().name(), kind, profile, kit,
+                player.getName().getString(), kind, profile, kit,
                 selfState(player), opponentState(player), action, List.of(), null);
     }
 
     private SelfState selfState(ServerPlayerEntity player) {
-        Vec3d position = player.getEntityPos();
+        Vec3d position = player.getPos();
         Vec3d velocity = player.getVelocity();
         List<String> hotbar = new ArrayList<>(SelfState.HOTBAR_SIZE);
         List<String> hotbarEnchantments = new ArrayList<>(SelfState.HOTBAR_SIZE);
@@ -533,12 +501,12 @@ public final class RecordingService {
                 player.getYaw(), player.getPitch(),
                 player.isOnGround(), player.isSprinting(), player.isSneaking(),
                 player.isUsingItem(), player.getItemUseTime(),
-                player.handSwinging, player.isGliding(),
+                player.handSwinging, player.checkFallFlying(),
                 player.getAttackCooldownProgress(0.5f),
                 itemId(player.getMainHandStack()),
-                player.getInventory().getSelectedSlot(),
+                player.getInventory().selectedSlot,
                 player.getAbsorptionAmount(),
-                airTicks.getOrDefault(player.getGameProfile().name(), 0),
+                airTicks.getOrDefault(player.getName().getString(), 0),
                 itemId(player.getOffHandStack()),
                 hotbar, hotbarEnchantments, armor, effects(player));
     }
@@ -550,7 +518,7 @@ public final class RecordingService {
         // Co-op sessions put allies on one scoreboard team. Without this the
         // nearest ally wins the scan and the enemy is never encoded.
         Team team = player.getScoreboardTeam();
-        for (ServerPlayerEntity other : player.getEntityWorld().getPlayers()) {
+        for (ServerPlayerEntity other : (java.util.List<ServerPlayerEntity>) (java.util.List<?>) player.getEntityWorld().getPlayers()) {
             if (other == player || other.isRemoved() || !other.isAlive()
                     || other.isSpectator()) {
                 continue;
@@ -630,7 +598,7 @@ public final class RecordingService {
         // Deliberately not keyed off the per-tick pending map: a packet drained
         // before START_SERVER_TICK would find no row and drop its flag.
         return service.humanFlags.computeIfAbsent(
-                serverPlayer.getGameProfile().name(), key -> new HumanFlags());
+                serverPlayer.getName().getString(), key -> new HumanFlags());
     }
 
     private static RecordingService serviceFor(ServerPlayerEntity player) {
@@ -650,7 +618,7 @@ public final class RecordingService {
     }
 
     private record Pending(ServerPlayerEntity player, CombatSample sample,
-                           PlayerInput input, boolean wasUsing,
+                           boolean wasUsing,
                            CombatAction botAction, PrimeBotPlayerEntity bot) {
     }
 
@@ -664,7 +632,7 @@ public final class RecordingService {
         private boolean glide;
         private int hotbarSlot = -1;
 
-        private CombatAction build(PlayerInput input) {
+        private CombatAction build(ServerPlayerEntity player) {
             CombatAction.Builder builder = new CombatAction.Builder();
             if (attack) builder.attack();
             if (use) builder.use();
@@ -674,9 +642,13 @@ public final class RecordingService {
             if (inventory) builder.inventory();
             if (glide) builder.glide();
             if (hotbarSlot >= 0) builder.hotbarSlot(hotbarSlot);
-            return builder.build(input.forward(), input.backward(),
-                    input.left(), input.right(), input.jump(),
-                    input.sneak(), input.sprint());
+            // Derive movement flags from the player's live state
+            boolean fwd = player.forwardSpeed > 0;
+            boolean bwd = player.forwardSpeed < 0;
+            boolean lft = player.sidewaysSpeed > 0;
+            boolean rgt = player.sidewaysSpeed < 0;
+            return builder.build(fwd, bwd, lft, rgt, false,
+                    player.isSneaking(), player.isSprinting());
         }
     }
 }

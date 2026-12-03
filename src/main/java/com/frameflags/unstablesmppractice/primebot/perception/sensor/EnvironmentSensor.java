@@ -231,7 +231,7 @@ public final class EnvironmentSensor {
                     BlockState state = world.getBlockState(p);
                     if (!state.isOf(Blocks.RESPAWN_ANCHOR)) continue;
                     int charges = state.get(RespawnAnchorBlock.CHARGES);
-                    if (charges <= 0 || RespawnAnchorBlock.isUsable(world, p)) continue;
+                    if (charges <= 0 || RespawnAnchorBlock.isNether(world)) continue;
                     Vec3d center = Vec3d.ofCenter(p);
                     hazards.add(new HazardObservation(
                         HazardObservation.HazardType.RESPAWN_ANCHOR_CHARGED,

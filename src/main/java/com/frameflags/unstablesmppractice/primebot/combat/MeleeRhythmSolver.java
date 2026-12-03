@@ -2,19 +2,65 @@ package com.frameflags.unstablesmppractice.primebot.combat;
 
 import com.frameflags.unstablesmppractice.primebot.decision.UtilityCurve;
 
+/**
+ * The melee rhythm solver: one pure function from {@link MeleeFacts} plus a
+ * {@link WTapLatch} to a {@link MeleePlan}.
+ *
+ * <p>Decision order mirrors the reference sword controller's exchange logic,
+ * expressed as arithmetic rather than sequential rules:
+ *
+ * <ol>
+ *   <li>spacing: proportional advance from {@code 1.8} up to the {@code 2.7}
+ *       leash, back off under {@code 0.8},</li>
+ *   <li>W-tap: sprint released while a falling crit is being lined up, held
+ *       through a grounded combo swing so it lands as a sprint hit,</li>
+ *   <li>swing: falling at {@code >= 0.95} charge (crit) or grounded at full
+ *       charge (combo), aimed, in range, in sight, and only while the target
+ *       is outside its damage-immunity window so no swing is ever wasted.
+ *       Vanilla reach ignores walls; a human does not swing at a body it
+ *       cannot see,</li>
+ *   <li>jump-reset: grounded, {@code >= 0.85} charge, inside {@code 3.5},
+ *       aimed, cooldown elapsed, target hittable,</li>
+ *   <li>friendly-fire guard: any non-hostile in the cone blocks swing and
+ *       jump.</li>
+ * </ol>
+ */
 public final class MeleeRhythmSolver {
 
     private MeleeRhythmSolver() {}
 
+    /**
+     * Solves the melee plan for one tick. Always advances the latch.
+     *
+     * @param facts immutable inputs for this tick
+     * @param latch the bot's W-tap latch (mutated)
+     * @return the plan to apply
+     */
     public static MeleePlan solve(MeleeFacts facts, WTapLatch latch) {
         return solve(facts, latch, false, false);
     }
 
+    /**
+     * Solves the melee plan with defensive modifiers.
+     *
+     * @param shieldRaised   the bot's own guard is up, so the hand holds a shield and no swing
+     *                       may commit
+     * @param guardWindow    the shield-break sequence has committed the axe swing; an early
+     *                       axe swing may commit even after the target drops its guard
+     * @return the plan to apply
+     */
     public static MeleePlan solve(MeleeFacts facts, WTapLatch latch,
                                   boolean shieldRaised, boolean guardWindow) {
         return solve(facts, latch, shieldRaised, guardWindow, MeleeCadence.DEFAULT);
     }
 
+    /**
+     * Solves the melee plan with an explicit per-tick cadence. The legacy
+     * overloads delegate here with {@link MeleeCadence#DEFAULT}, so their
+     * arithmetic is unchanged.
+     *
+     * @param cadence charge thresholds for this tick
+     */
     public static MeleePlan solve(MeleeFacts facts, WTapLatch latch,
                                   boolean shieldRaised, boolean guardWindow,
                                   MeleeCadence cadence) {
@@ -46,6 +92,10 @@ public final class MeleeRhythmSolver {
             && !facts.friendlyInCone()
             && ((armable && (critWindow || comboWindow)) || breakWindow);
 
+        // A grounded full-charge swing is a sprint hit when the sprint input is
+        // still held: vanilla adds knockback along the look vector, the space
+        // that keeps a human's opponent out of its own swing. The W-tap still
+        // gates the falling crit, which vanilla forbids while sprinting.
         boolean sprint = (sprintAllowed || (attack && comboWindow))
             && forward > 1.0e-4f && !shieldRaised && !guardWindow;
 
@@ -69,6 +119,11 @@ public final class MeleeRhythmSolver {
         return new MeleePlan(forward, sprint, jump, attack, critExpected, friendlySuppressed);
     }
 
+    /**
+     * Proportional spacing controller: {@code 0} at or inside the approach
+     * distance, {@code 1} at the leash, linear in between, negative under the
+     * face-hug floor.
+     */
     static float forwardInput(double distance) {
         if (distance < MeleeRhythm.FACEHUG_DISTANCE) return MeleeRhythm.BACKOFF_INPUT;
         double span = MeleeRhythm.LEASH_DISTANCE - MeleeRhythm.APPROACH_DISTANCE;

@@ -80,7 +80,7 @@ public final class PearlController {
                 || inventory == null || decision == null || actuator == null) {
             return;
         }
-        if (maceEngaged || !self.isOnGround() || self.isGliding()) {
+        if (maceEngaged || !self.isOnGround() || self.checkFallFlying()) {
             return;
         }
         ActionIntent intent = decision.isEmpty() ? ActionIntent.IDLE : decision.plan().intent();
@@ -106,7 +106,7 @@ public final class PearlController {
             return;
         }
 
-        Vec3d targetPos = target.getEntityPos();
+        Vec3d targetPos = target.getPos();
         double distance = self.getEyePos().distanceTo(
                 targetPos.add(0.0, target.getHeight() * 0.5, 0.0));
         if (distance < MIN_OFFENSIVE_RANGE || distance > MAX_OFFENSIVE_RANGE) {
@@ -182,7 +182,7 @@ public final class PearlController {
         Vec3d eyePos = self.getEyePos();
         PearlTrajectory.Vec3 eye = new PearlTrajectory.Vec3(
                 eyePos.x, eyePos.y, eyePos.z);
-        Vec3d threatPos = target.getEntityPos();
+        Vec3d threatPos = target.getPos();
         PearlTrajectory.Vec3 threat = new PearlTrajectory.Vec3(
                 threatPos.x, threatPos.y + target.getHeight() * 0.5, threatPos.z);
         Vec3d ownVelocity = self.getVelocity();
@@ -190,7 +190,7 @@ public final class PearlController {
                 ownVelocity.x, ownVelocity.y, ownVelocity.z);
 
         for (PearlEscape.Candidate candidate : PearlEscape.candidates(eye, threat)) {
-            if (!safeLanding(self.getEntityWorld(), candidate.point())) {
+            if (!safeLanding((net.minecraft.server.world.ServerWorld) self.getEntityWorld(), candidate.point())) {
                 continue;
             }
             // aimAt centres on feet + half the height, so shifting the feet

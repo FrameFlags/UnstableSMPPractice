@@ -3,8 +3,21 @@ package com.frameflags.unstablesmppractice.primebot.capability;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Deterministic fingerprint of tracked inventory state.
+ *
+ * <p>Computed from raw stack state (identity, count, damage, component
+ * values) every update; full descriptor extraction only runs when the
+ * fingerprint changes or the ten-tick safety boundary elapses. Value-based:
+ * two inventories with equal observable state share a fingerprint within a
+ * session. Never persisted across restarts.
+ */
 public final class InventoryFingerprint {
 
+    /**
+     * Minimal observable slot state. The item identifier is already a string
+     * at this boundary; no registry access happens here.
+     */
     public record SlotState(String itemId, int count, int damage, int maxDamage, int componentsHash) {
         public SlotState {
             itemId = itemId == null ? "" : itemId;
@@ -17,6 +30,10 @@ public final class InventoryFingerprint {
         this.hash = hash;
     }
 
+    /**
+     * Fingerprint over main slots in index order, armor in canonical
+     * feet/legs/chest/head order, the offhand, and the selected hotbar slot.
+     */
     public static InventoryFingerprint compute(List<SlotState> main, List<SlotState> armor,
                                                SlotState offhand, int selectedSlot) {
         Objects.requireNonNull(main, "main");

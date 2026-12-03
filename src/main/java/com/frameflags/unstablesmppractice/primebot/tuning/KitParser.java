@@ -12,6 +12,11 @@ import java.util.Set;
 
 /**
  * Strict parser for {@code data/primebot/kits/<id>.json}.
+ *
+ * <p>The schema is deliberately small: slot, item id, count and an opaque
+ * component object. Components are not decoded here; the vanilla item codec
+ * validates them when the stack is materialised, so a broken component only
+ * skips one item instead of rejecting the whole kit.
  */
 public final class KitParser {
 

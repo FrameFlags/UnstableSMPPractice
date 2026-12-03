@@ -15,6 +15,10 @@ import com.frameflags.unstablesmppractice.primebot.perception.tracking.TrackedEn
 
 import java.util.*;
 
+/**
+ * Sensor responsible for discovering and sensing general entities in the world around PrimeBot.
+ * Computes spatial, geometric, kinematic, and visibility parameters for each candidate entity.
+ */
 public final class EntitySensor {
 
     public static final double DEFAULT_SCAN_RADIUS = 32.0;
@@ -29,6 +33,9 @@ public final class EntitySensor {
         this.scanRadius = scanRadius;
     }
 
+    /**
+     * Senses nearby entities, updates tracking state, and produces immutable observations.
+     */
     public Map<Integer, EntityObservation> sense(
             PrimeBotPlayerEntity bot,
             ServerWorld world,
@@ -77,6 +84,7 @@ public final class EntitySensor {
 
             String typeId = target.getType().getUntranslatedName();
 
+            // Update tracker
             Vec3d estVel = targetVel;
             if (tracker != null) {
                 TrackedEntity tracked = tracker.trackOrUpdate(

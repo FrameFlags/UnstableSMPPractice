@@ -7,6 +7,14 @@ import java.util.Set;
 
 /**
  * A complete, validated kit loadout.
+ *
+ * <p>Slots are unique by inventory index, so {@code mainhand} and
+ * {@code hotbar.0} cannot both appear. The entry list is immutable and keeps
+ * author order for diagnostics.
+ *
+ * @param id             datapack id, e.g. {@code duelist}
+ * @param entries        item placements, possibly empty
+ * @param selectedHotbar active hotbar slot {@code 0..8} after the kit applies
  */
 public record KitDefinition(String id, List<KitEntry> entries, int selectedHotbar) {
 
@@ -40,10 +48,16 @@ public record KitDefinition(String id, List<KitEntry> entries, int selectedHotba
         }
     }
 
+    /**
+     * Compatibility constructor for kits that keep the default hotbar selection.
+     * Used by the code built-ins and by tests written before kits carried an
+     * explicit selection.
+     */
     public KitDefinition(String id, List<KitEntry> entries) {
         this(id, entries, 0);
     }
 
+    /** The empty loadout used by a bare spawn. */
     public static KitDefinition none() {
         return new KitDefinition("none", List.of());
     }

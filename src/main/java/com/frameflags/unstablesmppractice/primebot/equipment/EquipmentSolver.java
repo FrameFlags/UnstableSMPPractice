@@ -1,11 +1,11 @@
 package com.frameflags.unstablesmppractice.primebot.equipment;
 
+import net.minecraft.entity.EquipmentSlot;
+
 import com.frameflags.unstablesmppractice.primebot.capability.InventorySnapshot;
 import com.frameflags.unstablesmppractice.primebot.capability.ItemCapability;
 import com.frameflags.unstablesmppractice.primebot.capability.ItemDescriptor;
 import com.frameflags.unstablesmppractice.primebot.decision.GoalType;
-
-import net.minecraft.entity.EquipmentSlot;
 
 import java.util.List;
 import java.util.function.Predicate;

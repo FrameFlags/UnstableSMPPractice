@@ -15,6 +15,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+/**
+ * Ordered registry of capability providers.
+ *
+ * <p>Lookup copies the provider list, sorts by descending priority with
+ * identifier-string tiebreaks, unions every supporting provider's grant, and
+ * isolates provider failures so one broken provider cannot abort a scan.
+ */
 public final class ItemCapabilityRegistry {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("primebot");
@@ -22,12 +29,18 @@ public final class ItemCapabilityRegistry {
     private final Map<Identifier, ItemCapabilityProvider> providers = new LinkedHashMap<>();
     private final Set<Identifier> warnedProviders = Collections.synchronizedSet(new java.util.HashSet<>());
 
+    /**
+     * Registry with only the generic component/tag provider.
+     */
     public static ItemCapabilityRegistry defaults() {
         ItemCapabilityRegistry registry = new ItemCapabilityRegistry();
         registry.register(new GenericComponentCapabilityProvider());
         return registry;
     }
 
+    /**
+     * Registers a provider. Duplicate identifiers are rejected.
+     */
     public synchronized void register(ItemCapabilityProvider provider) {
         Objects.requireNonNull(provider, "provider");
         Objects.requireNonNull(provider.getId(), "provider id");
@@ -37,6 +50,10 @@ public final class ItemCapabilityRegistry {
         providers.put(provider.getId(), provider);
     }
 
+    /**
+     * Union of every supporting provider's capabilities for the stack.
+     * Returns an unmodifiable set; never null.
+     */
     public Set<ItemCapability> capabilities(ItemStack stack, ItemDescriptorContext context) {
         Objects.requireNonNull(stack, "stack");
         Objects.requireNonNull(context, "context");

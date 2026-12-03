@@ -14,17 +14,69 @@ import com.frameflags.unstablesmppractice.primebot.perception.spatial.Visibility
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Comparator;
 
+/**
+ * Builds a {@link GoalContext} from one perception snapshot and one inventory
+ * snapshot.
+ *
+ * <p>The single MC-coupled seam of the decision package: everything upstream
+ * of {@link GoalContext} is pure math, everything downstream of this factory
+ * is pure records. Tests construct synthetic {@code WorldState}s instead of
+ * bootstrapping a server.
+ *
+ * <p>Target selection rule (Phase 5 is single-target by design):
+ * <ol>
+ *   <li>candidates are alive, non-creative players that are hostile — no
+ *       team, or a different team than the bot's (empty team counts as
+ *       hostile); an operator-forced player bypasses this rule</li>
+ *   <li>an operator-forced target ({@code /primebot target}) wins over every
+ *       candidate, including a teammate, at any distance and through walls;
+ *       it only has to be alive and still in the world</li>
+ *   <li>prefer the nearest visible candidate</li>
+ *   <li>fall back to the nearest unseen candidate: a target that walked out
+ *       of the entity scan is chased at any distance, a target merely hidden
+ *       behind terrain only to {@link #OCCLUDED_SELECTION_MAX_DISTANCE}</li>
+ * </ol>
+ *
+ * <p>The two unseen bands exist because "not visible" has two meanings. An
+ * `OUT_OF_RANGE` player left the 32-block scan after being seen, so chasing
+ * it is memory and the chase does not stop when the gap grows. An `OCCLUDED`
+ * player is still inside the scan and merely behind a wall; treating it as a
+ * target is wallhacking, and in the shared GameTest world it also let one
+ * test's arena target another's, since concurrent structures sit about 13
+ * blocks apart.
+ */
 public final class GoalContextFactory {
 
+    /**
+     * Entity type string used by {@code EntitySensor} for dropped items —
+     * its value is {@code EntityType.getUntranslatedName()}, which trims the
+     * translation key to the bare registry path ("item").
+     */
     public static final String DROPPED_ITEM_TYPE = "item";
+
+    /**
+     * Occluded players are only considered inside this distance. Beyond it the
+     * bot would be targeting through a wall; the old Phase 5 band, kept for
+     * that reason.
+     */
     public static final double OCCLUDED_SELECTION_MAX_DISTANCE = 8.0;
+
+    /** Radius used to count nearby hostiles (outnumbering). */
     public static final double HOSTILE_SCAN_RADIUS = 16.0;
+
+    /** Dropped items farther than this do not count as loot. */
     public static final double LOOT_SCAN_RADIUS = 12.0;
 
     private GoalContextFactory() {}
 
+    /**
+     * @param tick         server tick this context describes
+     * @param state        this tick's perception snapshot
+     * @param inventory    this tick's tracked inventory snapshot (nullable)
+     * @param selfTeamName own scoreboard team name, empty when teamless
+     * @return immutable decision context
+     */
     public static GoalContext from(long tick,
                                    WorldState state,
                                    InventorySnapshot inventory,
@@ -145,6 +197,16 @@ public final class GoalContextFactory {
 
     // ── Target ──────────────────────────────────────────────────────────
 
+    /**
+     * Selects the hostile target for this tick: an operator-forced player
+     * first, then the nearest visible hostile, falling back to the nearest
+     * hostile within the unseen range. Public so execution controllers
+     * (Phase 6+) resolve the exact entity the decision engine scored against.
+     *
+     * @param state        this tick's perception snapshot
+     * @param selfTeamName the bot's team name ({@code ""} for none)
+     * @return the chosen observation, or {@code null} when no hostile is in reach
+     */
     public static PlayerObservation selectHostileTarget(WorldState state, String selfTeamName) {
         PlayerObservation forced = forcedTarget(state);
         if (forced != null) return forced;
@@ -154,6 +216,9 @@ public final class GoalContextFactory {
 
         for (PlayerObservation player : state.players().values()) {
             EntityObservation base = player.base();
+            // Creative bodies cannot be killed, so chasing one is a visible
+            // tell. The forced path above still resolves one when an operator
+            // names it, which keeps creative-mode sparring possible.
             if (!base.alive() || player.creative()) continue;
             if (!isHostile(player.teamName(), selfTeamName)) continue;
 
@@ -171,6 +236,19 @@ public final class GoalContextFactory {
         return bestVisible != null ? bestVisible : bestUnseen;
     }
 
+    /**
+     * Resolves the operator-forced target, if any. The name is matched against
+     * the observed players instead of holding an entity reference: the sensor
+     * keeps a memory row for a player who walked out of the 32-block scan, so
+     * the force survives the target running away without leaking an entity.
+     *
+     * <p>An operator order outranks the ordinary perception bands. The named
+     * player stays the only target at any distance and through walls; distance
+     * and visibility gating here used to make {@code /primebot target} silently
+     * fall back to whichever hostile happened to be nearby. The force lapses
+     * only when the named player is dead or no longer in the world, so the bot
+     * does not freeze on a target that cannot be fought.
+     */
     private static PlayerObservation forcedTarget(WorldState state) {
         String name = state.self().focusTargetName();
         if (name == null || name.isEmpty()) return null;
@@ -183,12 +261,28 @@ public final class GoalContextFactory {
         return null;
     }
 
+    /**
+     * How far an unseen player still counts as a target.
+     *
+     * <p>{@code OUT_OF_RANGE} means the player left the scan after being seen,
+     * so the chase band is unbounded: the bot remembers the fight until the
+     * player leaves the world. Anything else ({@code OCCLUDED},
+     * {@code INVALID}) means the bot is looking through a wall and keeps the
+     * old 8-block band.
+     */
     private static double unseenLimit(PlayerObservation player) {
         return player.base().visibility() == VisibilityStatus.OUT_OF_RANGE
             ? Double.POSITIVE_INFINITY
             : OCCLUDED_SELECTION_MAX_DISTANCE;
     }
 
+    /**
+     * Nearest wins, ties go to the lower entity id. The sensors publish
+     * immutable maps whose iteration order is unspecified, so without an
+     * explicit tie-break two equidistant hostiles would be chosen by hash
+     * order, which differs between JVM runs and would make traces
+     * irreproducible.
+     */
     private static boolean closerThan(PlayerObservation candidate, PlayerObservation current) {
         if (current == null) return true;
         if (candidate.distance() != current.distance()) {
@@ -217,6 +311,10 @@ public final class GoalContextFactory {
             chosen.usingItem());
     }
 
+    /**
+     * Hostility rule: a teamless player is hostile to everyone; a team player
+     * is hostile to anyone outside that team. Two teammates are never targets.
+     */
     public static boolean isHostile(String otherTeam, String selfTeam) {
         String other = otherTeam == null ? "" : otherTeam;
         if (other.isEmpty()) return true;
@@ -243,6 +341,7 @@ public final class GoalContextFactory {
             items);
     }
 
+    /** Accepts the bare type path plus registry-id variants for safety. */
     public static boolean isDroppedItem(String entityType) {
         if (entityType == null) return false;
         return DROPPED_ITEM_TYPE.equals(entityType)

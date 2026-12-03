@@ -11,6 +11,9 @@ import com.frameflags.unstablesmppractice.primebot.perception.observation.SelfOb
 
 import java.util.*;
 
+/**
+ * Sensor responsible for reading and capturing PrimeBot's internal, kinematic, vitals, and equipment state.
+ */
 public final class SelfSensor {
 
     public SelfObservation sense(PrimeBotPlayerEntity bot) {
@@ -23,6 +26,7 @@ public final class SelfSensor {
             return empty();
         }
 
+        // Equipment items
         ItemStack mainHand = entity.getMainHandStack();
         ItemStack offHand = entity.getOffHandStack();
         List<ItemStack> armor = List.of(
@@ -32,6 +36,7 @@ public final class SelfSensor {
             entity.getEquippedStack(EquipmentSlot.FEET)
         );
 
+        // Status effects
         Map<String, SelfObservation.StatusEffectSnapshot> effects = new HashMap<>();
         for (StatusEffectInstance inst : entity.getStatusEffects()) {
             String effectId = inst.getEffectType().getIdAsString();
@@ -46,7 +51,7 @@ public final class SelfSensor {
 
         double toughness = 0.0;
         try {
-            var attr = entity.getAttributeInstance(EntityAttributes.ARMOR_TOUGHNESS);
+            var attr = entity.getAttributeInstance(EntityAttributes.GENERIC_ARMOR_TOUGHNESS);
             if (attr != null) toughness = attr.getValue();
         } catch (Throwable ignored) {}
 
@@ -69,11 +74,11 @@ public final class SelfSensor {
             entity.isSprinting(),
             entity.isSneaking(),
             entity.isSwimming(),
-            entity.isGliding(),
+            entity.checkFallFlying(),
             entity.isSubmergedInWater(),
             entity.isInLava(),
             entity.isOnFire(),
-            entity.getInventory() != null ? entity.getInventory().getSelectedSlot() : 0,
+            entity.getInventory() != null ? entity.getInventory().selectedSlot : 0,
             mainHand,
             offHand,
             armor,

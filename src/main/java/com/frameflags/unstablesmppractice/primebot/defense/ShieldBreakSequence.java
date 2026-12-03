@@ -1,7 +1,5 @@
 package com.frameflags.unstablesmppractice.primebot.defense;
 
-import com.frameflags.unstablesmppractice.primebot.decision.ActionIntent;
-
 /**
  * Counter-turtle state machine: axe out, wait out the guard, sword back.
  *

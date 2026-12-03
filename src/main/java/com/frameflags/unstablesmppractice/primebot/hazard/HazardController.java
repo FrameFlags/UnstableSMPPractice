@@ -168,11 +168,11 @@ public final class HazardController {
                 || decision == null || actuator == null) {
             return;
         }
-        if (!self.isAlive() || self.isGliding()) {
+        if (!self.isAlive() || self.checkFallFlying()) {
             return;
         }
 
-        ServerWorld world = self.getEntityWorld();
+        ServerWorld world = (ServerWorld) self.getEntityWorld();
         if (pendingCrystal != null) {
             tickPendingCrystal(self, world, inventory, state, selfTeam, decision, actuator);
             return;
@@ -252,7 +252,7 @@ public final class HazardController {
                                    InventorySnapshot inventory,
                                    Entity target,
                                    PlayerObservation targetObs) {
-        BlockPos feet = BlockPos.ofFloored(target.getEntityPos());
+        BlockPos feet = BlockPos.ofFloored(target.getPos());
         BlockPos head = feet.up();
 
         int anchorSlot = slotOf(inventory, Items.RESPAWN_ANCHOR);
@@ -262,8 +262,7 @@ public final class HazardController {
         // The fact is dimension-aware (Nether sets a spawn instead), so the
         // solver never plans a cycle that cannot fire. Evaluated at the bot,
         // which is within reach of any anchor it can place or touch.
-        boolean anchorDetonates = !RespawnAnchorBlock.isUsable(
-            world, BlockPos.ofFloored(self.getEntityPos()));
+        boolean anchorDetonates = !RespawnAnchorBlock.isNether(world);
 
         HazardCandidate anchorPos = null;
         int anchorCharges = 0;
@@ -271,7 +270,7 @@ public final class HazardController {
             BlockState state = world.getBlockState(pendingAnchor);
             if (!state.isOf(Blocks.RESPAWN_ANCHOR)) {
                 clearPendingAnchor();
-            } else if (RespawnAnchorBlock.isUsable(world, pendingAnchor)) {
+            } else if (RespawnAnchorBlock.isNether(world)) {
                 // The bot crossed into a dimension where the anchor is a
                 // spawn point; drop it now instead of waiting out the timeout.
                 clearPendingAnchor();
@@ -290,7 +289,7 @@ public final class HazardController {
         // budget, so the self numbers come from the live entity. Blast
         // protection is the explosion damage type, not generic protection.
         float armor = self.getArmor();
-        float toughness = (float) self.getAttributeValue(EntityAttributes.ARMOR_TOUGHNESS);
+        float toughness = (float) self.getAttributeValue(EntityAttributes.GENERIC_ARMOR_TOUGHNESS);
         float protection = EnchantmentHelper.getProtectionAmount(
             world, self, world.getDamageSources().explosion(null, null));
 
@@ -310,7 +309,7 @@ public final class HazardController {
         boolean targetDeathProtection = false;
         if (target instanceof LivingEntity living) {
             targetArmor = living.getArmor();
-            targetToughness = (float) living.getAttributeValue(EntityAttributes.ARMOR_TOUGHNESS);
+            targetToughness = (float) living.getAttributeValue(EntityAttributes.GENERIC_ARMOR_TOUGHNESS);
             targetProtection = EnchantmentHelper.getProtectionAmount(
                 world, living, world.getDamageSources().explosion(null, null));
             targetAbsorption = living.getAbsorptionAmount();
@@ -342,7 +341,7 @@ public final class HazardController {
 
     private static BlastTarget blastTarget(Entity entity, float health) {
         Box box = entity.getBoundingBox();
-        Vec3d pos = entity.getEntityPos();
+        Vec3d pos = entity.getPos();
         return new BlastTarget(
             pos.x, pos.y, pos.z,
             box.minX, box.minY, box.minZ,
@@ -480,12 +479,12 @@ public final class HazardController {
         List<EndCrystalEntity> crystals = world.getEntitiesByClass(
             EndCrystalEntity.class, box, Entity::isAlive);
         if (crystals.isEmpty()) return false;
-        crystals.sort(Comparator.comparingDouble(c -> c.getEntityPos().squaredDistanceTo(eye)));
+        crystals.sort(Comparator.comparingDouble(c -> c.getPos().squaredDistanceTo(eye)));
 
         BlastOcclusion occlusion = worldOcclusion(world, self);
         BlastTarget selfBody = blastTarget(self, self.getHealth());
         BlastTarget targetBody = blastTarget(target, targetObs.health());
-        float selfToughness = (float) self.getAttributeValue(EntityAttributes.ARMOR_TOUGHNESS);
+        float selfToughness = (float) self.getAttributeValue(EntityAttributes.GENERIC_ARMOR_TOUGHNESS);
         float selfProtection = EnchantmentHelper.getProtectionAmount(
             world, self, world.getDamageSources().explosion(null, null));
         float targetArmor = 0.0f;
@@ -493,13 +492,13 @@ public final class HazardController {
         float targetProtection = 0.0f;
         if (target instanceof LivingEntity living) {
             targetArmor = living.getArmor();
-            targetToughness = (float) living.getAttributeValue(EntityAttributes.ARMOR_TOUGHNESS);
+            targetToughness = (float) living.getAttributeValue(EntityAttributes.GENERIC_ARMOR_TOUGHNESS);
             targetProtection = EnchantmentHelper.getProtectionAmount(
                 world, living, world.getDamageSources().explosion(null, null));
         }
 
         for (EndCrystalEntity crystal : crystals) {
-            Vec3d at = crystal.getEntityPos();
+            Vec3d at = crystal.getPos();
             if (eye.distanceTo(at) > CRYSTAL_ATTACK_RANGE) continue;
             double selfDamage = ExplosionModel.mitigated(
                 BlastExposure.damage(selfBody, at.x, at.y, at.z,
@@ -641,7 +640,7 @@ public final class HazardController {
             clearPendingAnchor();
             return false;
         }
-        if (RespawnAnchorBlock.isUsable(world, anchor)) return false;
+        if (RespawnAnchorBlock.isNether(world)) return false;
 
         int slot = slotWithout(inventory, Items.GLOWSTONE);
         if (slot < 0) return false;
@@ -768,7 +767,7 @@ public final class HazardController {
             clearPendingCrystal();
             return;
         }
-        if (self.getEyePos().distanceTo(crystal.getEntityPos()) > CRYSTAL_ATTACK_RANGE) {
+        if (self.getEyePos().distanceTo(crystal.getPos()) > CRYSTAL_ATTACK_RANGE) {
             // Out of reach: drop it and let the next scan pick a fresh play.
             // Holding it here used to freeze every hazard action until the
             // 100-tick timeout.
@@ -785,7 +784,7 @@ public final class HazardController {
         // aim check, so this is what keeps the recorded look and the rotation
         // packet honest about what the bot is hitting.
         RotationMath.Rotation rotation =
-            RotationMath.lookAt(self.getEyePos(), crystal.getEntityPos());
+            RotationMath.lookAt(self.getEyePos(), crystal.getPos());
         actuator.snapTo(rotation.yaw(), rotation.pitch());
 
         if (!actuator.attack(crystal)) {
@@ -827,7 +826,7 @@ public final class HazardController {
         Entity entity = world.getEntityById(target.entityId());
         if (entity == null || entity.isRemoved() || !entity.isAlive()) return false;
         double radius = ExplosionModel.radius(ExplosionModel.CRYSTAL_POWER);
-        return entity.getEntityPos().squaredDistanceTo(crystal.getEntityPos()) <= radius * radius;
+        return entity.getPos().squaredDistanceTo(crystal.getPos()) <= radius * radius;
     }
 
     private void retryPlaceCrystal(ServerPlayerEntity self,

@@ -1,11 +1,35 @@
 package com.frameflags.unstablesmppractice.primebot.decision;
 
+/**
+ * Maps the winning goal to an execution intent and standoff range.
+ *
+ * <p>Deliberately a table, not a decision: the thinking already happened in
+ * the utility scores. This class only answers "given this goal, what is the
+ * bot trying to do and how far from the target does it want to be".
+ *
+ * <p>Ranges encode doctrine from the extracted PvP logic:
+ * <ul>
+ *   <li>melee trades at ~2.5 blocks (inside sword reach with margin)</li>
+ *   <li>shield break hugs closer (~3.0) to stay inside axe swing timing</li>
+ *   <li>sustain keeps an ~8 block bubble so eating can continue under pursuit
+ *       (execution turns this into disengage-then-eat)</li>
+ *   <li>ranged holds ~12 blocks, mid-band for bow arcs</li>
+ *   <li>mace setup starts around 8 blocks horizontally, then vertical</li>
+ *   <li>explosives want to plant at ~4 blocks and detonate inside the blast</li>
+ * </ul>
+ */
 public final class ActionPlanner {
 
     private ActionPlanner() {}
 
+    /** Furthest a hostile can be and still be worth a 5 HP escape pearl. */
     public static final double MAX_ESCAPE_THREAT_RANGE = 10.0;
 
+    /**
+     * @param goal    winner from {@link GoalSelector}
+     * @param context context the goal was scored against
+     * @return the plan for this tick
+     */
     public static ActionPlan plan(GoalType goal, GoalContext context) {
         if (goal == null) return ActionPlan.IDLE;
         return switch (goal) {
@@ -22,6 +46,13 @@ public final class ActionPlanner {
         };
     }
 
+    /**
+     * Clutch for physical danger when a clutch item exists; pearl escape
+     * otherwise. A pearl is chosen when a hostile is within
+     * {@link #MAX_ESCAPE_THREAT_RANGE}, or under physical danger while a
+     * hostile is visible. With no visible target the plan stays on CLUTCH,
+     * because tickEscape cannot throw without a threat.
+     */
     private static ActionIntent emergencyIntent(GoalContext context) {
         if (context == null) return ActionIntent.CLUTCH;
         GoalContext.SelfFacts self = context.self();
@@ -30,7 +61,7 @@ public final class ActionPlanner {
         if (kit.hasClutch() && physicalDanger) return ActionIntent.CLUTCH;
         boolean escapeFromDanger = physicalDanger && context.hasTarget();
         GoalContext.TargetFacts target = context.target();
-        boolean threatClose = target != null && target.distance() <= 10.0;
+        boolean threatClose = target != null && target.distance() <= MAX_ESCAPE_THREAT_RANGE;
         if (kit.hasTeleport() && (escapeFromDanger || threatClose)) return ActionIntent.ESCAPE_TELEPORT;
         return ActionIntent.CLUTCH;
     }

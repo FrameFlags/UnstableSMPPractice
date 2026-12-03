@@ -6,6 +6,11 @@ import java.util.List;
 
 /**
  * Immutable snapshot of an observed player.
+ * Wraps {@link EntityObservation} with player-specific attributes such as equipment, vitals, and actions.
+ *
+ * <p>Creative mode is carried rather than filtered here: an operator can name
+ * a creative player as a forced sparring target, but ordinary selection must
+ * ignore one because a creative body cannot be killed.
  */
 public record PlayerObservation(
     EntityObservation base,

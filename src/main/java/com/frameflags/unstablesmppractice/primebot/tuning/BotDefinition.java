@@ -4,9 +4,20 @@ import java.util.regex.Pattern;
 
 /**
  * A named composition of an existing profile, kit and optional scoreboard team.
+ *
+ * <p>This is the one tuning type that references other tuning ids instead of
+ * values. Resolution happens in {@link TuningLoader}, not here: the record only
+ * guarantees that the fields are well formed, so a parser test never needs a
+ * registry.
+ *
+ * @param id        datapack id, must equal the filename
+ * @param profileId profile to resolve in the merged registry
+ * @param kitId     kit to resolve in the merged registry
+ * @param team      team to join, {@code null} for teamless
  */
 public record BotDefinition(String id, String profileId, String kitId, String team) {
 
+    /** Brigadier's unquoted-string set, which is what vanilla accepts for a team name. */
     public static final Pattern TEAM_PATTERN = Pattern.compile("[A-Za-z0-9_.+-]+");
 
     public BotDefinition {

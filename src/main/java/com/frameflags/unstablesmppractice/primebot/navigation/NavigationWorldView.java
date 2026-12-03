@@ -91,7 +91,7 @@ public final class NavigationWorldView implements NavigationWorld {
         // Never generate terrain to plan through it. isChunkLoaded(long) is the
         // same non-loading probe MaceController uses. The height guard keeps
         // out-of-world cells from reading as air above the build limit.
-        if (y < world.getBottomY() || y >= world.getTopYInclusive()) return UNKNOWN;
+        if (y < world.getBottomY() || y >= world.getTopY()) return UNKNOWN;
         if (!world.isChunkLoaded(ChunkPos.toLong(x >> 4, z >> 4))) return UNKNOWN;
 
         probe.set(x, y, z);

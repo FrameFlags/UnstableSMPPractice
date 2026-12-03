@@ -5,19 +5,43 @@ import com.frameflags.unstablesmppractice.primebot.decision.GoalType;
 import com.frameflags.unstablesmppractice.primebot.decision.TacticalGoal;
 import com.frameflags.unstablesmppractice.primebot.decision.UtilityCurve;
 
+/**
+ * Close distance and trade in melee range.
+ *
+ * <p>Requires a strike-capable weapon and a hostile target. The proximity
+ * curve is full inside 3 blocks and dies at 24 — beyond that the bot should
+ * be doing something about the approach before "engaging". Unseen targets
+ * inside 8 blocks still pull (audible/sensed), farther ones do not.
+ *
+ * <p>Two tempering factors matter for correctness:
+ * <ul>
+ *   <li>blocking targets cut melee utility — the SHIELD_BREAK goal exists to
+ *       answer a raised guard, and melee must yield to it</li>
+ *   <li>a nearly-dead target gets a finish boost, so closing out a kill wins
+ *       small score ties against starting a new fight</li>
+ * </ul>
+ */
 public final class MeleeEngageGoal implements TacticalGoal {
 
+    /** Full engagement inside this distance. */
     public static final double RANGE_FULL = 3.0;
+    /** Engagement drops to zero at this distance. */
     public static final double RANGE_ZERO = 24.0;
+    /** Multiplier for an unseen target that is still close. */
     public static final double UNSEEN_FACTOR = 0.35;
+    /** Unseen targets beyond this distance are ignored. */
     public static final double UNSEEN_MAX_DISTANCE = 8.0;
+    /** Multiplier while the target is actively blocking. */
     public static final double BLOCKING_FACTOR = 0.35;
+    /** Target missing-health fraction where the finish boost starts. */
     public static final double FINISH_START = 0.60;
+    /** Target missing-health fraction where the finish boost saturates. */
     public static final double FINISH_FULL = 0.90;
+    /** Maximum multiplicative finish boost. */
     public static final double FINISH_BOOST = 0.50;
 
     @Override
-    public com.frameflags.unstablesmppractice.primebot.decision.GoalType type() {
+    public GoalType type() {
         return GoalType.MELEE_ENGAGE;
     }
 
@@ -35,10 +59,5 @@ public final class MeleeEngageGoal implements TacticalGoal {
             1.0 - target.healthFraction(), FINISH_START, FINISH_FULL);
 
         return UtilityCurve.clamp01(proximity * awareness * blocking * finish);
-    }
-
-    @Override
-    public com.frameflags.unstablesmppractice.primebot.decision.GoalType type() {
-        return GoalType.MELEE_ENGAGE;
     }
 }

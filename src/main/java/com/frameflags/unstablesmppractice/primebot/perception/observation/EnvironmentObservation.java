@@ -9,7 +9,7 @@ public record EnvironmentObservation(
     BlockPos feetBlockPos,
     String feetBlockId,
     BlockPos headBlockPos,
-    String headBlockPosId,
+    String headBlockId,
     BlockPos groundBlockPos,
     String groundBlockId,
     boolean onGround,
@@ -29,7 +29,7 @@ public record EnvironmentObservation(
         headBlockPos = headBlockPos == null ? BlockPos.ORIGIN : headBlockPos;
         groundBlockPos = groundBlockPos == null ? BlockPos.ORIGIN : groundBlockPos;
         feetBlockId = feetBlockId == null ? "minecraft:air" : feetBlockId;
-        headBlockPosId = headBlockPosId == null ? "minecraft:air" : headBlockPosId;
+        headBlockId = headBlockId == null ? "minecraft:air" : headBlockId;
         groundBlockId = groundBlockId == null ? "minecraft:air" : groundBlockId;
     }
 

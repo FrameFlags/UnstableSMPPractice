@@ -146,7 +146,7 @@ public final class PerceptionEngine {
     private double nearestPlayerDistanceSq(PrimeBotPlayerEntity bot) {
         double nearest = Double.MAX_VALUE;
         for (PlayerObservation player : cachedPlayers.values()) {
-            nearest = Math.min(nearest, player.base().pos().squaredDistanceTo(bot.getEntity().getEntityPos()));
+            nearest = Math.min(nearest, player.base().pos().squaredDistanceTo(bot.getEntity().getPos()));
         }
         return nearest;
     }

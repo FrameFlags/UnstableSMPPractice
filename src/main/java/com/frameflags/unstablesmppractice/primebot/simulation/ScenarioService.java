@@ -61,16 +61,6 @@ public final class ScenarioService {
                 duel.onEndTick();
             }
         });
-        ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseTaken, taken, blocked) -> {
-            ScenarioRunner runner = active;
-            if (runner != null) {
-                runner.onDamage(entity, source, baseTaken, taken, blocked);
-            }
-            DuelRunner duel = activeDuel;
-            if (duel != null) {
-                duel.onDamage(entity, source, baseTaken, taken, blocked);
-            }
-        });
     }
 
     public static synchronized ScenarioRunner start(MinecraftServer server,

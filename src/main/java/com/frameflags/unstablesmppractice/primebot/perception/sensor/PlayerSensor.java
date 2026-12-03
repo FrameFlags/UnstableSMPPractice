@@ -71,7 +71,7 @@ public final class PlayerSensor {
                 continue;
             }
 
-            String username = player.getGameProfile() != null ? player.getGameProfile().name() : "Unknown";
+            String username = player.getGameProfile() != null ? player.getName().getString() : "Unknown";
             boolean forcedTarget = focusTargetName != null
                     && !focusTargetName.isEmpty()
                     && focusTargetName.equals(username);
@@ -100,7 +100,7 @@ public final class PlayerSensor {
                             player.getId(),
                             player.getUuid(),
                             player.getType().getUntranslatedName(),
-                            player.getEntityPos(),
+                            player.getPos(),
                             player.getVelocity(),
                             world.getTime(),
                             VisibilityStatus.OUT_OF_RANGE);
@@ -117,7 +117,7 @@ public final class PlayerSensor {
 
             double toughness = 0.0;
             try {
-                var attr = player.getAttributeInstance(EntityAttributes.ARMOR_TOUGHNESS);
+                var attr = player.getAttributeInstance(EntityAttributes.GENERIC_ARMOR_TOUGHNESS);
                 if (attr != null) toughness = attr.getValue();
             } catch (Throwable ignored) {}
 
@@ -164,8 +164,8 @@ public final class PlayerSensor {
     private static EntityObservation observeFar(ServerPlayerEntity botEntity,
                                                 PlayerEntity player,
                                                 long tick) {
-        Vec3d botPos = botEntity.getEntityPos();
-        Vec3d targetPos = player.getEntityPos();
+        Vec3d botPos = botEntity.getPos();
+        Vec3d targetPos = player.getPos();
         double distance = DistanceMath.distance3D(botPos, targetPos);
 
         Vec3d targetVel = player.getVelocity();

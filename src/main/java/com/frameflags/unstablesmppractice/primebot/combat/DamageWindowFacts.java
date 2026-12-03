@@ -19,7 +19,8 @@ public record DamageWindowFacts(
     boolean swordReady,
     double swordDamage,
     boolean spearReady,
-    double spearDamage) {
+    double spearDamage
+) {
 
     /** No instance available this tick: rank nothing, spend nothing. */
     public static DamageWindowFacts idle(int targetRegenTicks) {

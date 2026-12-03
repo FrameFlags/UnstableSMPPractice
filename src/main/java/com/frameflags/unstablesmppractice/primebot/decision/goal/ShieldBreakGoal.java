@@ -5,13 +5,23 @@ import com.frameflags.unstablesmppractice.primebot.decision.GoalType;
 import com.frameflags.unstablesmppractice.primebot.decision.TacticalGoal;
 import com.frameflags.unstablesmppractice.primebot.decision.UtilityCurve;
 
+/**
+ * Break the target's shield guard with an axe.
+ *
+ * <p>Only applicable against a blocking target inside melee reach and with a
+ * shield-breaking weapon tracked. Because {@link MeleeEngageGoal} discounts
+ * itself while a target blocks, this goal naturally wins the tie at reach and
+ * the bot swaps to the axe approach.
+ */
 public final class ShieldBreakGoal implements TacticalGoal {
 
+    /** Full utility at or inside this distance. */
     public static final double RANGE_FULL = 1.5;
+    /** Utility reaches zero at this distance. */
     public static final double RANGE_ZERO = 4.5;
 
     @Override
-    public com.frameflags.unstablesmppractice.primebot.decision.GoalType type() {
+    public GoalType type() {
         return GoalType.SHIELD_BREAK;
     }
 
@@ -24,10 +34,5 @@ public final class ShieldBreakGoal implements TacticalGoal {
         if (!target.blocking()) return 0.0;
 
         return UtilityCurve.inverseRamp(target.distance(), RANGE_FULL, RANGE_ZERO);
-    }
-
-    @Override
-    public com.frameflags.unstablesmppractice.primebot.decision.GoalType type() {
-        return GoalType.SHIELD_BREAK;
     }
 }

@@ -31,6 +31,13 @@ public final class RelativeGeometry {
 
     /**
      * Calculates the closing velocity (rate at which the distance between observer and target is decreasing).
+     *
+     * <p>Formula: {@code closingVelocity = - (r • v_rel) / |r|}
+     * <ul>
+     *   <li>Positive value: target is closing distance toward the observer.</li>
+     *   <li>Negative value: target is moving away / opening distance.</li>
+     *   <li>Zero: distance is stationary or motion is purely perpendicular.</li>
+     * </ul>
      */
     public static double closingVelocity(Vec3d observerPos, Vec3d observerVel, Vec3d targetPos, Vec3d targetVel) {
         if (observerPos == null || targetPos == null || observerVel == null || targetVel == null) {
@@ -44,6 +51,8 @@ public final class RelativeGeometry {
         }
 
         Vec3d vRel = targetVel.subtract(observerVel);
+        // Rate of change of distance: d(dist)/dt = (r • vRel) / dist
+        // Closing velocity is the negative rate of change: -d(dist)/dt
         double rateOfSeparation = r.dotProduct(vRel) / dist;
         return -rateOfSeparation;
     }
@@ -63,6 +72,7 @@ public final class RelativeGeometry {
         Vec3d targetDir = toTarget.multiply(1.0 / len);
 
         double dot = lookDir.dotProduct(targetDir);
+        // Clamp to [-1.0, 1.0] to prevent acos domain error
         dot = Math.max(-1.0, Math.min(1.0, dot));
         return (float) Math.toDegrees(Math.acos(dot));
     }

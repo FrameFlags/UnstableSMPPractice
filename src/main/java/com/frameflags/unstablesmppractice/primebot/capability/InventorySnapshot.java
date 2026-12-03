@@ -13,13 +13,21 @@ import java.util.Set;
 
 /**
  * Immutable indexed view of a bot's tracked inventory at one revision.
+ *
+ * <p>All collections are defensive unmodifiable copies. The hotbar is derived
+ * from main slots {@code 0..8}; armor is keyed by canonical equipment slot.
+ * Capabilities are the union across every tracked descriptor.
  */
 public final class InventorySnapshot {
 
+    /** Canonical armor order: feet, legs, chest, head. */
     public static final List<EquipmentSlot> ARMOR_ORDER =
             List.of(EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD);
 
+    /** Main inventory slot count (includes hotbar {@code 0..8}). */
     public static final int MAIN_SIZE = 36;
+
+    /** Hotbar slot count. */
     public static final int HOTBAR_SIZE = 9;
 
     private final List<ItemDescriptor> mainInventory;
@@ -72,22 +80,25 @@ public final class InventorySnapshot {
         this.capabilities = union.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(union));
     }
 
+    /**
+     * Empty pre-first-scan snapshot at revision zero.
+     */
     public static InventorySnapshot empty() {
         List<ItemDescriptor> main = new ArrayList<>(MAIN_SIZE);
         for (int index = 0; index < MAIN_SIZE; index++) {
-            main.add(ItemDescriptor.empty(com.frameflags.unstablesmppractice.primebot.capability.InventorySlot.main(index)));
+            main.add(ItemDescriptor.empty(InventorySlot.main(index)));
         }
         Map<EquipmentSlot, ItemDescriptor> armor = new EnumMap<>(EquipmentSlot.class);
         for (EquipmentSlot slot : ARMOR_ORDER) {
-            armor.put(slot, ItemDescriptor.empty(com.frameflags.unstablesmppractice.primebot.capability.InventorySlot.armor(slot)));
+            armor.put(slot, ItemDescriptor.empty(InventorySlot.armor(slot)));
         }
-        return new InventorySnapshot(main, armor, ItemDescriptor.empty(com.frameflags.unstablesmppractice.primebot.capability.InventorySlot.offhand()),
+        return new InventorySnapshot(main, armor, ItemDescriptor.empty(InventorySlot.offhand()),
                 0, 0, 0, InventoryFingerprint.compute(
                         main.stream().map(InventorySnapshot::stateOf).toList(),
                         ARMOR_ORDER.stream()
                                 .map(slot -> stateOf(armor.get(slot)))
                                 .toList(),
-                        stateOf(ItemDescriptor.empty(com.frameflags.unstablesmppractice.primebot.capability.InventorySlot.offhand())), 0));
+                        stateOf(ItemDescriptor.empty(InventorySlot.offhand())), 0));
     }
 
     private static InventoryFingerprint.SlotState stateOf(ItemDescriptor descriptor) {
@@ -100,6 +111,9 @@ public final class InventorySnapshot {
         return mainInventory;
     }
 
+    /**
+     * Read-only view of main slots {@code 0..8}.
+     */
     public List<ItemDescriptor> hotbar() {
         return Collections.unmodifiableList(mainInventory.subList(0, HOTBAR_SIZE));
     }
@@ -112,6 +126,9 @@ public final class InventorySnapshot {
         return offhand;
     }
 
+    /**
+     * Descriptor under the selected hotbar slot.
+     */
     public ItemDescriptor mainHand() {
         return mainInventory.get(selectedHotbarSlot);
     }

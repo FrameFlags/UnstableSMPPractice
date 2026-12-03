@@ -110,11 +110,11 @@ public final class RangedController {
             disengage(actuator, false);
             return;
         }
-        if (self.getInventory().getSelectedSlot() != slot) {
+        if (self.getInventory().selectedSlot != slot) {
             // The use has to start from the selected slot, and the item in hand
             // only changes after the action queue drains. Switch first, act next tick.
             disengage(actuator, false);
-            actuator.holdInHand(slot, self.getInventory().getSelectedSlot());
+            actuator.holdInHand(slot, self.getInventory().selectedSlot);
             return;
         }
 
@@ -134,7 +134,7 @@ public final class RangedController {
         int pullTicks = weapon == RangedWeapon.CROSSBOW ? CrossbowItem.getPullTime(held, self) : 0;
 
         Vec3d eyePos = self.getEyePos();
-        Vec3d targetPos = target.getEntityPos();
+        Vec3d targetPos = target.getPos();
         Vec3d center = targetPos.add(0.0, target.getHeight() * 0.5, 0.0);
         double distance = eyePos.distanceTo(center);
 
@@ -219,7 +219,7 @@ public final class RangedController {
      */
     private static int countArrows(ServerPlayerEntity self) {
         int total = 0;
-        for (ItemStack stack : self.getInventory().getMainStacks()) {
+        for (ItemStack stack : self.getInventory().main) {
             if (stack.isIn(ItemTags.ARROWS)) total += stack.getCount();
         }
         ItemStack offhand = self.getOffHandStack();

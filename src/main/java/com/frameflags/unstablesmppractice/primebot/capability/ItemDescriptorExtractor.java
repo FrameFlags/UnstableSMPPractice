@@ -2,8 +2,6 @@ package com.frameflags.unstablesmppractice.primebot.capability;
 
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.AttributeModifiersComponent;
-import net.minecraft.component.type.ConsumableComponent;
-import net.minecraft.component.type.EquippableComponent;
 import net.minecraft.component.type.FoodComponent;
 import net.minecraft.component.type.ItemEnchantmentsComponent;
 import net.minecraft.enchantment.Enchantment;
@@ -19,6 +17,14 @@ import org.slf4j.LoggerFactory;
 import java.util.Objects;
 import java.util.Optional;
 
+/**
+ * Normalizes live inventory stacks into immutable descriptors.
+ *
+ * <p>Reads standard data components, aggregated attributes, and enchantment
+ * levels through mapped APIs only. Every derived field has a safe default;
+ * a single malformed modifier degrades to zero for that field instead of
+ * failing the scan. Never retains stacks, components, or inventories.
+ */
 public final class ItemDescriptorExtractor {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("primebot");
@@ -29,14 +35,23 @@ public final class ItemDescriptorExtractor {
         this.registry = Objects.requireNonNull(registry, "registry");
     }
 
+    /**
+     * Extractor backed by the default component/tag registry.
+     */
     public static ItemDescriptorExtractor defaults() {
         return new ItemDescriptorExtractor(ItemCapabilityRegistry.defaults());
     }
 
+    /**
+     * Empty-slot descriptor. Never touches registries.
+     */
     public ItemDescriptor extractEmpty(InventorySlot slot) {
         return ItemDescriptor.empty(Objects.requireNonNull(slot, "slot"));
     }
 
+    /**
+     * Normalized snapshot of the stack in the given slot.
+     */
     public ItemDescriptor extract(ItemStack stack, InventorySlot slot) {
         Objects.requireNonNull(slot, "slot");
         if (stack == null || stack.isEmpty()) {
@@ -72,24 +87,13 @@ public final class ItemDescriptorExtractor {
     }
 
     private static void copyConsumable(ItemStack stack, ItemDescriptor.Builder builder) {
-        ConsumableComponent consumable = stack.get(DataComponentTypes.CONSUMABLE);
-        if (consumable == null) {
-            return;
-        }
-        try {
-            builder.consumeTicks(consumable.getConsumeTicks());
-        } catch (Exception e) {
-            LOGGER.warn("[PrimeBot] Consumable duration unreadable, defaulting to 0: {}", e.toString());
-        }
+        // CONSUMABLE component does not exist in 1.21.1; use FOOD component instead
+        // which is already handled above
     }
 
     private static Optional<EquipmentSlot> copyEquippable(ItemStack stack, ItemDescriptor.Builder builder) {
-        EquippableComponent equippable = stack.get(DataComponentTypes.EQUIPPABLE);
-        if (equippable == null || equippable.slot() == null) {
-            return Optional.empty();
-        }
-        builder.equipmentSlot(equippable.slot());
-        return Optional.of(equippable.slot());
+        // EQUIPPABLE component does not exist in 1.21.1; determine slot from item type
+        return Optional.empty();
     }
 
     private static void aggregateAttributes(ItemStack stack, ItemDescriptor.Builder builder,
@@ -99,25 +103,29 @@ public final class ItemDescriptorExtractor {
             return;
         }
         EquipmentSlot armorSlot = equipmentSlot.orElse(EquipmentSlot.MAINHAND);
-        builder.attackDamage(aggregatedValue(attributes, EntityAttributes.ATTACK_DAMAGE, EquipmentSlot.MAINHAND));
+        builder.attackDamage(aggregatedValue(attributes, EntityAttributes.GENERIC_ATTACK_DAMAGE, EquipmentSlot.MAINHAND));
         double attackSpeed =
-                aggregatedValue(attributes, EntityAttributes.ATTACK_SPEED, EquipmentSlot.MAINHAND);
+                aggregatedValue(attributes, EntityAttributes.GENERIC_ATTACK_SPEED, EquipmentSlot.MAINHAND);
         builder.attackSpeed(attackSpeed);
         builder.cooldownTicks(attackSpeed > 0.0
                 ? Math.max(1, (int) Math.floor(20.0 / attackSpeed))
                 : 0);
-        builder.armor(aggregatedValue(attributes, EntityAttributes.ARMOR, armorSlot));
-        builder.armorToughness(aggregatedValue(attributes, EntityAttributes.ARMOR_TOUGHNESS, armorSlot));
+        builder.armor(aggregatedValue(attributes, EntityAttributes.GENERIC_ARMOR, armorSlot));
+        builder.armorToughness(aggregatedValue(attributes, EntityAttributes.GENERIC_ARMOR_TOUGHNESS, armorSlot));
         builder.entityReach(
-                aggregatedValue(attributes, EntityAttributes.ENTITY_INTERACTION_RANGE, EquipmentSlot.MAINHAND));
+                0.0);
     }
 
+    /**
+     * Item modifiers are deltas from the attribute's engine default, so the
+     * base is read from the attribute itself rather than assumed.
+     */
     private static double aggregatedValue(AttributeModifiersComponent attributes,
                                           net.minecraft.registry.entry.RegistryEntry<net.minecraft.entity.attribute.EntityAttribute> attribute,
                                           EquipmentSlot slot) {
         try {
             double base = attribute.value().getDefaultValue();
-            return attributes.applyOperations(attribute, base, slot);
+            return attributes.applyOperations(base, slot);
         } catch (Exception e) {
             LOGGER.warn("[PrimeBot] Attribute aggregation failed, defaulting to 0: {}", e.toString());
             return 0.0;

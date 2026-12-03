@@ -9,6 +9,12 @@ import java.util.Objects;
 import java.util.Queue;
 import java.util.function.Consumer;
 
+/**
+ * Bounded, FIFO action buffer for one-shot {@link BotAction} events.
+ *
+ * <p>Actions enqueued here are drained and executed exactly once during the server
+ * tick's actuation pass, then immediately removed.
+ */
 public final class ActionQueue implements Iterable<BotAction> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("primebot");
@@ -29,6 +35,12 @@ public final class ActionQueue implements Iterable<BotAction> {
         this.queue = new ArrayDeque<>(maxCapacity);
     }
 
+    /**
+     * Enqueues a one-shot action to be executed during the next actuation pass.
+     *
+     * @param action action to enqueue
+     * @return {@code true} if enqueued, {@code false} if the queue is at capacity
+     */
     public boolean enqueue(BotAction action) {
         Objects.requireNonNull(action, "action");
         if (queue.size() >= maxCapacity) {
@@ -39,10 +51,27 @@ public final class ActionQueue implements Iterable<BotAction> {
         return queue.offer(action);
     }
 
+    /**
+     * Drains all queued actions in FIFO order and executes each on the player entity.
+     *
+     * @param player player entity to execute actions on
+     * @return the number of actions executed
+     */
     public int drainAndExecute(ServerPlayerEntity player) {
         return drainAndExecute(player, null);
     }
 
+    /**
+     * Drains and executes the queue, reporting each action that actually ran.
+     *
+     * <p>The observer fires after {@code execute} returns normally, so a
+     * recorder never labels a sample with an action that threw. Passing
+     * {@code null} is the default path and adds no work.
+     *
+     * @param player   player entity to execute actions on
+     * @param observer called once per successfully executed action, may be null
+     * @return the number of actions executed
+     */
     public int drainAndExecute(ServerPlayerEntity player, Consumer<BotAction> observer) {
         if (queue.isEmpty()) return 0;
 
@@ -62,6 +91,11 @@ public final class ActionQueue implements Iterable<BotAction> {
         return executed;
     }
 
+    /**
+     * True when a queued action will cancel the current item use. The
+     * actuation pass uses this to drop guards before any queued swing drains;
+     * see {@code PrimeBotManager.tickActuationAll}.
+     */
     public boolean hasClearActiveItem() {
         for (BotAction action : queue) {
             if (action instanceof BotAction.ClearActiveItem) {
@@ -71,6 +105,12 @@ public final class ActionQueue implements Iterable<BotAction> {
         return false;
     }
 
+    /**
+     * True when a queued action will change the held item before the queue
+     * drains. A swing queued behind the swap would land with the new item
+     * while its charge was measured on the old one; see
+     * {@code PrimeBotActuator.attack}.
+     */
     public boolean hasPendingSlotSelection() {
         for (BotAction action : queue) {
             if (action instanceof BotAction.SelectHotbarSlot
@@ -81,6 +121,11 @@ public final class ActionQueue implements Iterable<BotAction> {
         return false;
     }
 
+    /**
+     * True when a queued action will move an item into the offhand before the
+     * queue drains. The totem pass uses it to avoid queueing a second swap
+     * against a snapshot that has not seen the first one yet.
+     */
     public boolean hasPendingOffhandSwap() {
         for (BotAction action : queue) {
             if (action instanceof BotAction.SwapOffhandWithSlot) {
@@ -94,6 +139,7 @@ public final class ActionQueue implements Iterable<BotAction> {
         return queue.size();
     }
 
+    /** Ordered snapshot of the queued actions, for tests and diagnostics. */
     @Override
     public java.util.Iterator<BotAction> iterator() {
         return java.util.List.copyOf(queue).iterator();

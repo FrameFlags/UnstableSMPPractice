@@ -2,6 +2,11 @@ package com.frameflags.unstablesmppractice.primebot.decision;
 
 /**
  * Stable identity of every tactical goal the decision engine can select.
+ *
+ * <p>{@link #IDLE} is the fallback: the engine reports it when every scorable
+ * goal falls below the profile's activity threshold. It is never scored by a
+ * {@link TacticalGoal}; it exists so snapshots, plans and diagnostics have one
+ * closed vocabulary.
  */
 public enum GoalType {
 

@@ -10,6 +10,12 @@ import java.util.Objects;
 /**
  * Serialises a {@link KitDefinition} back to the same schema the datapack
  * parser accepts.
+ *
+ * <p>Saved kits must be reloadable through {@link KitParser} without a second
+ * format. The writer therefore always emits {@code selected_hotbar}, writes
+ * {@code count} only when it is not the default one, and keeps component
+ * objects verbatim. Author order is preserved so a round-trip diff stays
+ * readable.
  */
 public final class KitWriter {
 

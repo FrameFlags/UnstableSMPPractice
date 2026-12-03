@@ -40,8 +40,6 @@ import com.frameflags.unstablesmppractice.primebot.tuning.TuningRegistry;
 import com.frameflags.unstablesmppractice.primebot.tuning.TuningValidationException;
 
 import net.minecraft.command.CommandRegistryAccess;
-import net.minecraft.command.DefaultPermissions;
-import net.minecraft.command.permission.PermissionCheck;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -101,9 +99,6 @@ import static net.minecraft.server.command.CommandManager.literal;
  */
 public final class PrimeBotCommand {
 
-    private static final PermissionCheck PERMISSION_CHECK =
-            new PermissionCheck.Require(DefaultPermissions.GAMEMASTERS);
-
     /** 30 seconds at 20 tps: long enough for a full duel, short enough to batch. */
     private static final int DUEL_MAX_TICKS = 600;
 
@@ -121,7 +116,7 @@ public final class PrimeBotCommand {
 
     private static LiteralArgumentBuilder<ServerCommandSource> tree(String root) {
         return literal(root)
-                .requires(CommandManager.requirePermissionLevel(PERMISSION_CHECK))
+                .requires(source -> source.hasPermissionLevel(2))
 
                 // /primebot spawn <name> [profile] [kit]
                 // /primebot spawn <name> bot <template>
@@ -390,14 +385,14 @@ public final class PrimeBotCommand {
     private static SpawnOrigin spawnOrigin(ServerCommandSource source) {
         ServerPlayerEntity player = source.getPlayer();
         if (player != null) {
-            return new SpawnOrigin(player.getEntityWorld(), player.getEntityPos());
+            return new SpawnOrigin((net.minecraft.server.world.ServerWorld) player.getEntityWorld(), player.getPos());
         }
         ServerWorld world = source.getWorld() != null
                 ? source.getWorld()
                 : source.getServer().getOverworld();
         Vec3d pos = source.getPosition() != null
                 ? source.getPosition()
-                : Vec3d.ofBottomCenter(world.getSpawnPoint().getPos());
+                : Vec3d.ofBottomCenter(world.getLevelProperties().getSpawnPos());
         return new SpawnOrigin(world, pos);
     }
 
@@ -1108,7 +1103,7 @@ public final class PrimeBotCommand {
     private static int executeRecordQuickStart(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
-        String label = player == null ? "session" : player.getGameProfile().name();
+        String label = player == null ? "session" : player.getName().getString();
         return startRecording(source, label, true);
     }
 
@@ -1505,7 +1500,7 @@ public final class PrimeBotCommand {
                 .getPlayerManager().getPlayerList()) {
             String name = player.getGameProfile() == null
                     ? null
-                    : player.getGameProfile().name();
+                    : player.getName().getString();
             if (name != null && name.toLowerCase(Locale.ROOT).startsWith(remaining)) {
                 builder.suggest(name);
             }

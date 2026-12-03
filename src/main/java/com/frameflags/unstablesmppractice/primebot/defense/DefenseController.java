@@ -144,7 +144,7 @@ public final class DefenseController {
         // (ABORT), so the shield-break swap has to wait as well.
         boolean consuming = isUsingConsumable(self);
 
-        int selectedSlot = self.getInventory().getSelectedSlot();
+        int selectedSlot = self.getInventory().selectedSlot;
         int axeSlot = bestMeleeSlot(inventory, true);
         int smashSlot = EquipmentSolver.bestSmashSlot(inventory);
         // Stun-slam finish: after the axe disables the shield, the sequence
@@ -165,7 +165,7 @@ public final class DefenseController {
         }
 
         double threatDistance = targetValid
-                ? self.getEyePos().distanceTo(target.getEntityPos())
+                ? self.getEyePos().distanceTo(target.getPos())
                 : Double.MAX_VALUE;
 
         boolean diveDescending = maceDiveDescending(self, targetValid, targetObs);
@@ -297,7 +297,7 @@ public final class DefenseController {
         ItemStack shieldStack = !hasShield ? ItemStack.EMPTY
                 : offhandShield ? self.getOffHandStack()
                 : self.getInventory().getStack(shieldSlot);
-        boolean shieldUsable = hasShield && !self.getItemCooldownManager().isCoolingDown(shieldStack);
+        boolean shieldUsable = hasShield && !self.getItemCooldownManager().isCoolingDown(shieldStack.getItem());
 
         boolean enemyThreat = false;
         boolean enemyBreaks = false;
@@ -330,8 +330,8 @@ public final class DefenseController {
                 if (offhandShield) {
                     actuator.useItem(Hand.OFF_HAND);
                     shieldRaises++;
-                } else if (self.getInventory().getSelectedSlot() != shieldSlot) {
-                    actuator.holdInHand(shieldSlot, self.getInventory().getSelectedSlot());
+                } else if (self.getInventory().selectedSlot != shieldSlot) {
+                    actuator.holdInHand(shieldSlot, self.getInventory().selectedSlot);
                 } else {
                     actuator.useItem(Hand.MAIN_HAND);
                     shieldRaises++;
@@ -342,8 +342,8 @@ public final class DefenseController {
                     if (!self.isBlocking()) {
                         actuator.useItem(Hand.OFF_HAND);
                     }
-                } else if (hasShield && self.getInventory().getSelectedSlot() != shieldSlot) {
-                    actuator.holdInHand(shieldSlot, self.getInventory().getSelectedSlot());
+                } else if (hasShield && self.getInventory().selectedSlot != shieldSlot) {
+                    actuator.holdInHand(shieldSlot, self.getInventory().selectedSlot);
                 } else if (!self.isBlocking()) {
                     actuator.useItem(Hand.MAIN_HAND);
                 }
@@ -364,7 +364,7 @@ public final class DefenseController {
                 // so the guard would swap in and out forever and never go up. Only a
                 // real drop in threat (the latch clears the streak) disarms.
                 if (hasShield && shieldLatch.getThreatStreak() <= 0
-                        && self.getInventory().getSelectedSlot() == shieldSlot) {
+                        && self.getInventory().selectedSlot == shieldSlot) {
                     restoreWeapon(self, inventory, actuator, shieldSlot);
                 }
             }
@@ -395,7 +395,7 @@ public final class DefenseController {
         if (actuator.getActionQueue().hasPendingSlotSelection()) {
             return;
         }
-        if (shieldSlot < 0 || self.getInventory().getSelectedSlot() != shieldSlot) {
+        if (shieldSlot < 0 || self.getInventory().selectedSlot != shieldSlot) {
             return;
         }
         int weapon = bestMeleeSlot(inventory, false);
@@ -403,7 +403,7 @@ public final class DefenseController {
             weapon = bestMeleeSlot(inventory, true);
         }
         if (weapon >= 0) {
-            actuator.holdInHand(weapon, self.getInventory().getSelectedSlot());
+            actuator.holdInHand(weapon, self.getInventory().selectedSlot);
         }
     }
 
@@ -414,7 +414,7 @@ public final class DefenseController {
     private static boolean aimedAtSelf(ServerPlayerEntity self, PlayerObservation enemy) {
         Entity entity = self.getEntityWorld().getEntityById(enemy.entityId());
         if (!(entity instanceof LivingEntity living)) return false;
-        Vec3d toSelf = self.getEntityPos()
+        Vec3d toSelf = self.getPos()
                 .add(0.0, self.getHeight() * 0.5, 0.0)
                 .subtract(living.getEyePos());
         if (toSelf.lengthSquared() < 1.0e-8) return true;
@@ -473,8 +473,8 @@ public final class DefenseController {
         // and the rotation is written first, so the use reads the bucket we just
         // selected and the snapped look vector. Waiting a tick for the selection to
         // land would push the placement past the ground.
-        if (self.getInventory().getSelectedSlot() != plan.slot()) {
-            actuator.holdInHand(plan.slot(), self.getInventory().getSelectedSlot());
+        if (self.getInventory().selectedSlot != plan.slot()) {
+            actuator.holdInHand(plan.slot(), self.getInventory().selectedSlot);
         }
         if (self.isUsingItem()) {
             actuator.clearActiveItem();
@@ -582,7 +582,7 @@ public final class DefenseController {
                     // Backpack food: stage it onto the quick bar and start the
                     // bite next tick, when the live selected slot shows it.
                     actuator.holdInHand(plan.slot(), stagingSlot(self));
-                } else if (self.getInventory().getSelectedSlot() != plan.slot()) {
+                } else if (self.getInventory().selectedSlot != plan.slot()) {
                     actuator.selectHotbarSlot(plan.slot());
                 } else if (!self.isUsingItem()) {
                     actuator.useItem(Hand.MAIN_HAND);
@@ -594,7 +594,7 @@ public final class DefenseController {
                     // Backpack stock: stage it into a quick-bar cell and throw
                     // next tick, when the live selected slot shows the potion.
                     actuator.holdInHand(plan.slot(), stagingSlot(self));
-                } else if (self.getInventory().getSelectedSlot() != plan.slot()) {
+                } else if (self.getInventory().selectedSlot != plan.slot()) {
                     actuator.selectHotbarSlot(plan.slot());
                 } else if (!self.isUsingItem()) {
                     // Straight down: the burst covers the bot's own feet.
@@ -732,7 +732,7 @@ public final class DefenseController {
                 return slot;
             }
         }
-        return inventory.getSelectedSlot();
+        return inventory.selectedSlot;
     }
 
     private static boolean isHealingSplash(ItemStack stack) {

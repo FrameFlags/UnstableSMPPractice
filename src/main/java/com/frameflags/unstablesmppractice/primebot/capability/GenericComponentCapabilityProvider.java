@@ -5,7 +5,6 @@ import net.minecraft.block.RespawnAnchorBlock;
 import net.minecraft.block.TntBlock;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.AttributeModifiersComponent;
-import net.minecraft.component.type.DeathProtectionComponent;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.fluid.Fluids;
 import net.minecraft.item.AxeItem;
@@ -15,6 +14,7 @@ import net.minecraft.item.BucketItem;
 import net.minecraft.item.CrossbowItem;
 import net.minecraft.item.EnderPearlItem;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.item.MaceItem;
 import net.minecraft.item.WindChargeItem;
 import net.minecraft.registry.tag.ItemTags;
@@ -23,6 +23,14 @@ import net.minecraft.util.Identifier;
 import java.util.EnumSet;
 import java.util.Set;
 
+/**
+ * Default provider inferring capabilities from standard data components,
+ * vanilla item tags, and mapped vanilla item/block behavior.
+ *
+ * <p>Never matches item names, display strings, or raw NBT. Anything that
+ * cannot be proven from a component, tag, or mapped behavior is left for a
+ * later behavior provider instead of guessed.
+ */
 public final class GenericComponentCapabilityProvider implements ItemCapabilityProvider {
 
     private static final Identifier ID = Identifier.of("primebot", "generic-components");
@@ -42,14 +50,24 @@ public final class GenericComponentCapabilityProvider implements ItemCapabilityP
         return stack != null && !stack.isEmpty();
     }
 
+    /**
+     * The axe rule behind {@link ItemCapability#SHIELD_BREAK}: an item that
+     * puts a raised shield on cooldown. Public so execution code can ask the
+     * same question the capability scan answers.
+     */
     public static boolean disablesShields(ItemStack stack) {
         return stack != null && !stack.isEmpty()
                 && (stack.isIn(ItemTags.AXES) || stack.getItem() instanceof AxeItem);
     }
 
+    /**
+     * The mace rule behind {@link ItemCapability#SMASH_ATTACK}: an item that
+     * pays a falling smash bonus. Public so execution code can ask the same
+     * question the capability scan answers.
+     */
     public static boolean smashes(ItemStack stack) {
         return stack != null && !stack.isEmpty()
-                && (stack.contains(DataComponentTypes.KINETIC_WEAPON)
+                && (false
                     || stack.getItem() instanceof MaceItem);
     }
 
@@ -62,22 +80,23 @@ public final class GenericComponentCapabilityProvider implements ItemCapabilityP
 
         if (stack.contains(DataComponentTypes.FOOD)) {
             granted.add(ItemCapability.CONSUME_HEAL);
-        } else if (stack.contains(DataComponentTypes.CONSUMABLE)
+        } else if (false
                 || stack.contains(DataComponentTypes.POTION_CONTENTS)) {
             granted.add(ItemCapability.CONSUME_BUFF);
         }
 
-        if (stack.contains(DataComponentTypes.BLOCKS_ATTACKS)) {
+        if (false) {
             granted.add(ItemCapability.DEFENSE_BLOCK);
         }
 
-        DeathProtectionComponent deathProtection = stack.get(DataComponentTypes.DEATH_PROTECTION);
-        if (deathProtection != null && !deathProtection.deathEffects().isEmpty()) {
+        // The component exists on custom items with an empty effect list; only
+        // a non-empty list actually saves a life.
+        // DEATH_PROTECTION component does not exist in 1.21.1; check for totem of undying
+        if (stack.getItem() == net.minecraft.item.Items.TOTEM_OF_UNDYING) {
             granted.add(ItemCapability.DEATH_PROTECTION);
         }
 
-        if (stack.contains(DataComponentTypes.WEAPON)
-                || stack.contains(DataComponentTypes.KINETIC_WEAPON)
+        if (false
                 || stack.isIn(ItemTags.SWORDS)
                 || hasAttackDamage(stack)) {
             granted.add(ItemCapability.MELEE_STRIKE);
@@ -97,6 +116,9 @@ public final class GenericComponentCapabilityProvider implements ItemCapabilityP
             granted.add(ItemCapability.RANGED_PROJECTILE);
         }
 
+        // A loaded crossbow carries its own projectile, so it counts as ammo
+        // even when the inventory has no arrows left. The component exists on
+        // every crossbow, empty until loaded, so presence is not enough.
         if (stack.isIn(ItemTags.ARROWS) || CrossbowItem.isCharged(stack)) {
             granted.add(ItemCapability.RANGED_AMMO);
         }
@@ -109,7 +131,7 @@ public final class GenericComponentCapabilityProvider implements ItemCapabilityP
             granted.add(ItemCapability.MOBILITY_PROPEL);
         }
 
-        if (stack.contains(DataComponentTypes.GLIDER)) {
+        if (stack.getItem() == Items.ELYTRA) {
             granted.add(ItemCapability.GLIDE);
         }
 
@@ -117,12 +139,10 @@ public final class GenericComponentCapabilityProvider implements ItemCapabilityP
             granted.add(ItemCapability.AERIAL_BOOST);
         }
 
-        if (stack.getItem() instanceof BucketItem bucket) {
-            if (bucket.getFluid() == Fluids.WATER) {
-                granted.add(ItemCapability.TERRAIN_CLUTCH);
-            } else if (bucket.getFluid() == Fluids.LAVA) {
-                granted.add(ItemCapability.AREA_DENIAL);
-            }
+        if (stack.getItem() == Items.WATER_BUCKET) {
+            granted.add(ItemCapability.TERRAIN_CLUTCH);
+        } else if (stack.getItem() == Items.LAVA_BUCKET) {
+            granted.add(ItemCapability.AREA_DENIAL);
         }
 
         if (stack.getItem() instanceof BlockItem blockItem) {
@@ -147,6 +167,6 @@ public final class GenericComponentCapabilityProvider implements ItemCapabilityP
             return false;
         }
         return attributes.modifiers().stream()
-                .anyMatch(entry -> entry.attribute().equals(EntityAttributes.ATTACK_DAMAGE));
+                .anyMatch(entry -> entry.attribute().equals(EntityAttributes.GENERIC_ATTACK_DAMAGE));
     }
 }

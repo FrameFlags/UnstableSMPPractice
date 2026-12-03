@@ -1,5 +1,11 @@
 package com.frameflags.unstablesmppractice.primebot.actuation;
 
+/**
+ * Immutable constraints governing maximum angular turn speeds per tick.
+ *
+ * @param maxYawSpeed   maximum yaw change in degrees per tick (non-negative)
+ * @param maxPitchSpeed maximum pitch change in degrees per tick (non-negative)
+ */
 public record RotationConstraints(float maxYawSpeed, float maxPitchSpeed) {
 
     public static final RotationConstraints INSTANT =

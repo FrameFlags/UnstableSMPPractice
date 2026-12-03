@@ -7,6 +7,25 @@ import java.util.regex.Pattern;
 
 /**
  * One item placed into one inventory slot by a kit.
+ *
+ * <p>The item is stored as a namespaced string, not an {@code ItemStack}, so
+ * parsing and schema validation do not need a live registry. {@code KitApplier}
+ * resolves it at spawn time and skips items that the current mod set removed.
+ *
+ * <p>{@code components} is the raw vanilla item-component object. Keeping it
+ * opaque here means enchantments, potion contents, charged projectiles and
+ * modded components all work without a hardcoded allowlist. The codec only
+ * sees it when the stack is materialised.
+ *
+ * <p>{@link JsonObject} does not define value equality, so this record overrides
+ * {@link #equals(Object)} and {@link #hashCode()} using the serialised form.
+ * The accessor returns a defensive copy so an entry cannot be mutated after it
+ * has been validated.
+ *
+ * @param slot       target inventory slot
+ * @param itemId     namespaced item id, e.g. {@code minecraft:iron_sword}
+ * @param count      requested stack size {@code 1..64}, clamped to the item maximum
+ * @param components item components, an empty object when none are needed
  */
 public record KitEntry(KitSlot slot, String itemId, int count, JsonObject components) {
 
@@ -20,7 +39,7 @@ public record KitEntry(KitSlot slot, String itemId, int count, JsonObject compon
             throw new IllegalArgumentException(
                     "item id must be namespaced and match " + ITEM_ID_PATTERN.pattern() + ": " + itemId);
         }
-        if ("minecraft:air".equals(itemId)) {
+        if (itemId.equals("minecraft:air")) {
             throw new IllegalArgumentException("air is not a kit item");
         }
         if (count < 1 || count > MAX_COUNT) {

@@ -178,12 +178,12 @@ public final class MaceController {
         boolean targetValid = target != null && !target.isRemoved() && target.isAlive();
         boolean visible = targetObs != null && targetObs.isVisible();
 
-        Vec3d targetPos = targetValid ? target.getEntityPos() : self.getEntityPos();
+        Vec3d targetPos = targetValid ? target.getPos() : self.getPos();
         double targetHeight = targetValid ? target.getHeight() : 0.0;
         int targetRegenTicks = target instanceof LivingEntity living ? living.timeUntilRegen : 0;
         Vec3d targetVelocity = targetValid ? target.getVelocity() : Vec3d.ZERO;
         boolean chunkLoaded = targetValid
-                && self.getEntityWorld().isChunkLoaded(ChunkPos.toLong(target.getBlockPos()));
+                && self.getEntityWorld().isChunkLoaded(target.getBlockPos());
 
         if (targetValid && !chunkLoaded && phase.isAirborne()) {
             if (!chunkGuarded) {
@@ -206,7 +206,7 @@ public final class MaceController {
         }
         int elytraSlot = scannedElytraSlot >= 0 ? scannedElytraSlot : elytraHomeSlot;
         boolean elytraEquipped = self.getEquippedStack(EquipmentSlot.CHEST)
-                .contains(DataComponentTypes.GLIDER);
+                .getItem() == net.minecraft.item.Items.ELYTRA;
         boolean hasElytra = elytraEquipped
                 || inventory.capabilities().contains(ItemCapability.GLIDE);
 
@@ -226,7 +226,7 @@ public final class MaceController {
                 targetVelocity.x, targetVelocity.y, targetVelocity.z,
                 self.getX(), self.getY(), self.getZ(), self.getEyeY(),
                 self.getYaw(), self.getVelocity().y,
-                self.isOnGround(), self.isGliding(), self.fallDistance,
+                self.isOnGround(), self.checkFallFlying(), self.fallDistance,
                 travelGroundTicks,
                 maceSlot >= 0, maceSlot,
                 hasElytra, elytraSlot, elytraEquipped,
@@ -298,7 +298,7 @@ public final class MaceController {
                               int elytraSlot,
                               PrimeBotActuator actuator,
                               MacePlan plan) {
-        int staging = self.getInventory().getSelectedSlot();
+        int staging = self.getInventory().selectedSlot;
         boolean maceStagedThisTick = false;
         if (plan.equipElytra() && elytraSlot >= 0) {
             swapChest(actuator, elytraSlot);
@@ -318,8 +318,7 @@ public final class MaceController {
                     new PearlTrajectory.Vec3(eye.x, eye.y, eye.z),
                     new PearlTrajectory.Vec3(plan.aimX(), plan.aimY(), plan.aimZ()),
                     1.8,
-                    new PearlTrajectory.Vec3(velocity.x, velocity.y, velocity.z),
-                    new PearlTrajectory.Vec3(0, 0, 0));
+                    new PearlTrajectory.Vec3(velocity.x, velocity.y, velocity.z));
             actuator.snapTo(aim.yaw(), aim.pitch());
             actuator.holdInHand(pearlSlot, staging);
             actuator.useItem(Hand.MAIN_HAND);
@@ -338,7 +337,7 @@ public final class MaceController {
             }
         }
         if (plan.selectMace() && maceSlot >= 0
-                && (maceSlot >= 9 || self.getInventory().getSelectedSlot() != maceSlot)) {
+                && (maceSlot >= 9 || self.getInventory().selectedSlot != maceSlot)) {
             actuator.holdInHand(maceSlot, staging);
             maceStagedThisTick = true;
         }
@@ -348,7 +347,7 @@ public final class MaceController {
         // Melee may have left the Breach mace in hand. Stage the smash mace on
         // the swing tick itself, or the smash lands with the wrong enchantment.
         if (plan.attack() && maceSlot >= 0 && maceSlot < 9 && !maceStagedThisTick
-                && self.getInventory().getSelectedSlot() != maceSlot) {
+                && self.getInventory().selectedSlot != maceSlot) {
             actuator.holdInHand(maceSlot, staging);
             maceStagedThisTick = true;
         }

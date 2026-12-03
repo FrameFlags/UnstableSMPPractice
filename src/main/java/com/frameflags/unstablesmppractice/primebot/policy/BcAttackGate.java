@@ -1,9 +1,9 @@
 package com.frameflags.unstablesmppractice.primebot.policy;
 
+import net.minecraft.server.network.ServerPlayerEntity;
+
 import com.frameflags.unstablesmppractice.primebot.recording.OpponentState;
 import com.frameflags.unstablesmppractice.primebot.recording.SelfState;
-
-import net.minecraft.server.network.ServerPlayerEntity;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

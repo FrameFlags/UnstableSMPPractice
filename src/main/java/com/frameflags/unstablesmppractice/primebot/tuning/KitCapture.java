@@ -111,12 +111,12 @@ public final class KitCapture {
                 copied++;
             }
         }
-        to.setSelectedSlot(from.getSelectedSlot());
+        to.selectedSlot = from.selectedSlot;
         return copied;
     }
 
     private static int selectHotbar(PlayerInventory inventory) throws TuningValidationException {
-        int selected = inventory.getSelectedSlot();
+        int selected = inventory.selectedSlot;
         if (!inventory.getStack(selected).isEmpty()) {
             return selected;
         }

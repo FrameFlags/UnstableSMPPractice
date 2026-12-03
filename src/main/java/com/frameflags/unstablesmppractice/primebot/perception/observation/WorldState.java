@@ -1,12 +1,15 @@
 package com.frameflags.unstablesmppractice.primebot.perception.observation;
 
-import com.frameflags.unstablesmppractice.primebot.perception.spatial.DistanceMath;
-
 import java.util.*;
 import java.util.function.Predicate;
 
 /**
  * Immutable master WorldState snapshot published by {@code PerceptionEngine} each perception tick.
+ *
+ * <p>Contains all observed entities, players, incoming projectiles, hazards, and synthesized threats,
+ * along with the bot's own internal vitals.
+ *
+ * <p>Provides pure mathematical and positional queries without any strategic, tactical, or decision logic.
  */
 public record WorldState(
     long snapshotId,

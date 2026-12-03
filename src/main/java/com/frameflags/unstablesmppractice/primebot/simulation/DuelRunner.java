@@ -233,7 +233,7 @@ public final class DuelRunner {
 
         ServerPlayerEntity entity = outcome.bot().getEntity();
         if (entity != null) {
-            entity.getAttributeInstance(EntityAttributes.MAX_HEALTH)
+            entity.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH)
                     .setBaseValue(START_HEALTH);
             entity.setHealth(START_HEALTH);
             entity.getHungerManager().setFoodLevel(20);

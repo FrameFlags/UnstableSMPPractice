@@ -1,7 +1,5 @@
 package com.frameflags.unstablesmppractice.primebot.tuning;
 
-import java.util.Objects;
-
 /**
  * Named inventory slot used by kit JSON.
  *
@@ -23,8 +21,7 @@ public record KitSlot(String token, int inventoryIndex) {
     public static final int HEAD_INDEX = 39;
 
     public KitSlot {
-        Objects.requireNonNull(token, "token");
-        if (token.isBlank()) {
+        if (token == null || token.isBlank()) {
             throw new IllegalArgumentException("slot token must not be blank");
         }
         if (inventoryIndex < MAINHAND_INDEX || inventoryIndex > OFFHAND_INDEX) {

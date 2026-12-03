@@ -2,6 +2,22 @@ package com.frameflags.unstablesmppractice.primebot.tuning;
 
 /**
  * Execution-level imperfection for one bot profile.
+ *
+ * <p>Kept separate from {@code PlaystyleProfile}: playstyle decides what the
+ * bot wants to do, humanization decides how cleanly it executes. A profile can
+ * therefore keep the duelist goal weights while making only the hands slower.
+ *
+ * <p>All values are bounded so a hand-written datapack cannot turn a bot into
+ * a frozen statue or a 360-degree spinner. The exact bounds are the parser's
+ * contract and are mirrored in {@code docs/tuning.md}.
+ *
+ * @param aimErrorDegrees   maximum uniform yaw/pitch aim error, degrees
+ * @param reactionDelayTicks ticks a newly acquired target is not attacked
+ * @param missChance        independent chance to turn a committed swing into a whiff
+ * @param cadenceJitter     maximum uniform jitter on each swing threshold
+ * @param knockbackDelayTicks ticks to hold an inbound velocity packet before
+ *                          applying it, standing in for a client's ping;
+ *                          {@code 0} keeps the existing immediate behaviour
  */
 public record HumanizationSettings(double aimErrorDegrees,
                                    int reactionDelayTicks,
@@ -22,7 +38,7 @@ public record HumanizationSettings(double aimErrorDegrees,
         this(aimErrorDegrees, reactionDelayTicks, missChance, cadenceJitter, 0);
     }
 
-    /** No aim drift, no hesitation, no whiffs, exact cadence. */
+    /** No aim drift, no hesitation, no whiffs, exact Phase 6/7 cadence. */
     public static final HumanizationSettings PERFECT =
             new HumanizationSettings(0.0, 0, 0.0, 0.0, 0);
 
@@ -55,6 +71,7 @@ public record HumanizationSettings(double aimErrorDegrees,
         return PERFECT;
     }
 
+    /** True when every execution modifier is inert. */
     public boolean isPerfect() {
         return aimErrorDegrees == 0.0
                 && reactionDelayTicks == 0
@@ -63,6 +80,7 @@ public record HumanizationSettings(double aimErrorDegrees,
                 && knockbackDelayTicks == 0;
     }
 
+    /** One-line summary for command output and logs. */
     public String describe() {
         return String.format(
                 "aim=%.2fdeg reaction=%dt miss=%.2f jitter=%.2f kbDelay=%dt",

@@ -1,10 +1,5 @@
 package com.frameflags.unstablesmppractice.primebot.policy;
 
-import com.frameflags.unstablesmppractice.primebot.capability.EnchantmentFingerprint;
-import com.frameflags.unstablesmppractice.primebot.recording.EffectState;
-import com.frameflags.unstablesmppractice.primebot.recording.OpponentState;
-import com.frameflags.unstablesmppractice.primebot.recording.SelfState;
-
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.item.ItemStack;
@@ -12,6 +7,11 @@ import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+
+import com.frameflags.unstablesmppractice.primebot.capability.EnchantmentFingerprint;
+import com.frameflags.unstablesmppractice.primebot.recording.EffectState;
+import com.frameflags.unstablesmppractice.primebot.recording.OpponentState;
+import com.frameflags.unstablesmppractice.primebot.recording.SelfState;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,7 +36,7 @@ public final class PolicyObservation {
     private final Map<UUID, Integer> airTicks = new HashMap<>();
 
     public SelfState self(ServerPlayerEntity player) {
-        Vec3d position = player.getEntityPos();
+        Vec3d position = player.getPos();
         Vec3d velocity = player.getVelocity();
         List<String> hotbar = new ArrayList<>(SelfState.HOTBAR_SIZE);
         List<String> hotbarEnchantments = new ArrayList<>(SelfState.HOTBAR_SIZE);
@@ -64,10 +64,10 @@ public final class PolicyObservation {
                 player.getYaw(), player.getPitch(),
                 player.isOnGround(), player.isSprinting(), player.isSneaking(),
                 player.isUsingItem(), player.getItemUseTime(),
-                player.handSwinging, player.isGliding(),
+                player.handSwinging, player.checkFallFlying(),
                 player.getAttackCooldownProgress(0.5f),
                 itemId(player.getMainHandStack()),
-                player.getInventory().getSelectedSlot(),
+                player.getInventory().selectedSlot,
                 player.getAbsorptionAmount(),
                 ticks,
                 itemId(player.getOffHandStack()),
@@ -121,7 +121,7 @@ public final class PolicyObservation {
         Vec3d eye = player.getEyePos();
         ServerPlayerEntity nearest = null;
         double bestSquared = OPPONENT_RANGE * OPPONENT_RANGE;
-        for (ServerPlayerEntity other : player.getEntityWorld().getPlayers()) {
+        for (ServerPlayerEntity other : (java.util.List<ServerPlayerEntity>) (java.util.List<?>) player.getEntityWorld().getPlayers()) {
             if (other == player || other.isRemoved() || !other.isAlive()
                     || other.isSpectator()) {
                 continue;

@@ -3,6 +3,21 @@ package com.frameflags.unstablesmppractice.primebot.combat;
 import java.util.Objects;
 import java.util.Random;
 
+/**
+ * The four attack-charge thresholds used by {@link MeleeRhythmSolver} for one
+ * tick.
+ *
+ * <p>{@link #DEFAULT} is the exact Phase 6/7 cadence. A humanized profile
+ * samples a fresh set each tick within its cadence jitter, so a novice
+ * sometimes swings early and sometimes hesitates. Values are clamped to
+ * {@code [0.05, 1.0]} so a bad profile cannot make the bot spam attacks at zero
+ * charge or never swing at all.
+ *
+ * @param attackAt     falling crit swing floor
+ * @param fullCharge   grounded combo swing floor
+ * @param jumpCharge   jump-reset floor
+ * @param guardSwingAt shield-break axe swing floor
+ */
 public record MeleeCadence(float attackAt,
                            float fullCharge,
                            float jumpCharge,
@@ -28,6 +43,11 @@ public record MeleeCadence(float attackAt,
         guardSwingAt = clamp(guardSwingAt);
     }
 
+    /**
+     * Samples one cadence from the base constants. A zero jitter returns
+     * {@link #DEFAULT} without touching the random stream, which keeps the
+     * perfect profile byte-for-byte on the Phase 6/7 path.
+     */
     public static MeleeCadence sample(double jitter, Random random) {
         Objects.requireNonNull(random, "random");
         if (jitter <= 0.0) {

@@ -145,7 +145,6 @@ public final class MeleeController {
         int engineHittable = 0;
         if (target instanceof ServerPlayerEntity other) {
             engineHittable = other.isInvulnerableTo(
-                    (net.minecraft.server.world.ServerWorld) self.getEntityWorld(),
                     self.getDamageSources().playerAttack(self)) ? 0 : 1;
         }
         int targetBlocking = target instanceof net.minecraft.entity.LivingEntity living && living.isBlocking() ? 1 : 0;
@@ -261,7 +260,7 @@ public final class MeleeController {
         boolean targetValid = target != null && !target.isRemoved() && target.isAlive();
 
         Vec3d aimPoint = targetValid
-                ? target.getEntityPos().add(0.0, target.getHeight() * 0.5, 0.0)
+                ? target.getPos().add(0.0, target.getHeight() * 0.5, 0.0)
                 : self.getEyePos();
         // Eye to body centre, the same span vanilla measures before the reach
         // check and the same one the ranged controller uses.
@@ -419,7 +418,7 @@ public final class MeleeController {
         // into a wait that loses sword damage.
         boolean crystalOwnsWindow = plan.attack() && targetValid
                 && DamageWindowSolver.crystalOutranksMelee(
-                        target.timeUntilRegen, crystalQueued, crystalDamage, MELEE_WINDOW_DAMAGE);
+                    target.timeUntilRegen, crystalQueued, crystalDamage, MELEE_WINDOW_DAMAGE);
         if (crystalOwnsWindow) {
             windowYields++;
         }
@@ -475,7 +474,7 @@ public final class MeleeController {
                                             float rhythmForward,
                                             boolean targetBlocking) {
         ServerWorld world = (ServerWorld) self.getEntityWorld();
-        Vec3d feet = self.getEntityPos();
+        Vec3d feet = self.getPos();
         Vec3d forward = trueRotation == null
                 ? RotationMath.toDirectionVector(self.getYaw(), 0.0f)
                 : RotationMath.toDirectionVector(trueRotation.yaw(), 0.0f);

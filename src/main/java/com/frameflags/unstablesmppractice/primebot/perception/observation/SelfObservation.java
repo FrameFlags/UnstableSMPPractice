@@ -9,6 +9,7 @@ import java.util.Map;
 
 /**
  * Immutable snapshot of the PrimeBot's own internal and kinematic state.
+ * Captures physics, health, vitals, equipment, and status effects at a single tick.
  */
 public record SelfObservation(
     Vec3d pos,
@@ -41,6 +42,7 @@ public record SelfObservation(
     String focusTargetName
 ) {
     public SelfObservation {
+        // Defensive copies for immutability
         mainHandItem = mainHandItem == null ? null : mainHandItem.copy();
         offHandItem = offHandItem == null ? null : offHandItem.copy();
         armorItems = armorItems == null ? List.of() : List.copyOf(armorItems.stream().filter(java.util.Objects::nonNull).map(ItemStack::copy).toList());
@@ -48,6 +50,9 @@ public record SelfObservation(
         focusTargetName = focusTargetName == null ? "" : focusTargetName;
     }
 
+    /**
+     * Immutable snapshot of an active status effect on the bot.
+     */
     public record StatusEffectSnapshot(
         String effectId,
         int durationTicks,
@@ -61,10 +66,10 @@ public record SelfObservation(
     }
 
     public boolean isLowHealth() {
-        return health <= 6.0f;
+        return health <= 6.0f; // <= 3 hearts
     }
 
     public boolean isCriticalHealth() {
-        return health <= 4.0f;
+        return health <= 4.0f; // <= 2 hearts
     }
 }

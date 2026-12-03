@@ -9,6 +9,15 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Immutable normalized description of one inventory slot's contents.
+ *
+ * <p>Stores copied primitives and identifiers only. Never retains the source
+ * {@code ItemStack}, component instances, or inventory references, so later
+ * mutation of the game inventory cannot alter published values.
+ *
+ * <p>Absent components map to zero/false/empty defaults.
+ */
 public final class ItemDescriptor {
 
     private final InventorySlot slot;
@@ -61,10 +70,16 @@ public final class ItemDescriptor {
         this.empty = builder.empty;
     }
 
+    /**
+     * Empty-slot descriptor with safe defaults.
+     */
     public static ItemDescriptor empty(InventorySlot slot) {
         return new Builder(Objects.requireNonNull(slot, "slot")).empty(true).build();
     }
 
+    /**
+     * Builder for the given source slot.
+     */
     public static Builder builder(InventorySlot slot) {
         return new Builder(Objects.requireNonNull(slot, "slot"));
     }
@@ -149,6 +164,7 @@ public final class ItemDescriptor {
         return sharpnessLevel;
     }
 
+    /** True when the stack carries Mending at level 1 or higher. */
     public boolean mending() {
         return mending;
     }
@@ -197,6 +213,7 @@ public final class ItemDescriptor {
                 protectionLevel, sharpnessLevel, mending, empty);
     }
 
+    /** Mutable builder; the built descriptor is a defensive snapshot. */
     public static final class Builder {
         private final InventorySlot slot;
         private Identifier itemId;

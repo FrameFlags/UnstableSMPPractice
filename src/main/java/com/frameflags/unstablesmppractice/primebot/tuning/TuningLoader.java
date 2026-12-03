@@ -19,6 +19,20 @@ import java.util.TreeMap;
 /**
  * Reads profile and kit JSON from the server data pack and builds the next
  * immutable {@link TuningRegistry}.
+ *
+ * <p>Failure policy is per file, not per reload. A bad override keeps the last
+ * good definition for that id, so one typo cannot delete a working profile or
+ * kit. A file that disappears reverts to the code built-in, which means a
+ * datapack can be removed cleanly.
+ *
+ * <p>Saved config kits are read from {@link SavedKitStore} and merged between
+ * the code built-ins and the datapack overlay. The loader keeps the last-good
+ * datapack map separately so {@link #saveKit(KitDefinition)} can avoid
+ * shadowing a pack-owned id in the live registry.
+ *
+ * <p>The network of resources is read on the resource-reload thread. The
+ * loader only mutates its own last-good maps, and the listener publishes the
+ * finished registry with one volatile write.
  */
 public final class TuningLoader {
 
@@ -31,6 +45,10 @@ public final class TuningLoader {
     private Map<String, KitDefinition> goodKits = Map.of();
     private Map<String, BotDefinition> goodBots = Map.of();
 
+    /**
+     * No saved-kit store. Used by parser and merge tests that do not need a
+     * filesystem; the production entrypoint passes {@link SavedKitStore#defaultStore()}.
+     */
     public TuningLoader() {
         this(null);
     }
@@ -39,6 +57,11 @@ public final class TuningLoader {
         this.savedKitStore = savedKitStore;
     }
 
+    /**
+     * Reads both directories and returns the registry that should become
+     * active. If the resource manager itself fails, the current registry is
+     * returned unchanged.
+     */
     public synchronized TuningRegistry reload(ResourceManager manager) {
         Objects.requireNonNull(manager, "manager");
         try {
@@ -55,17 +78,30 @@ public final class TuningLoader {
         }
     }
 
+    /**
+     * Merge step exposed for unit tests. The maps are id to raw JSON; a null
+     * value means the resource existed but could not be read.
+     */
     public synchronized TuningRegistry reloadFrom(Map<String, String> profileJson,
                                                    Map<String, String> kitJson) {
         return reloadFrom(profileJson, kitJson, Map.of(), Map.of());
     }
 
+    /**
+     * Full merge step: datapack JSON plus already-parsed saved config kits.
+     * Saved kits sit between the code built-ins and the datapack overlay.
+     */
     public synchronized TuningRegistry reloadFrom(Map<String, String> profileJson,
                                                    Map<String, String> kitJson,
                                                    Map<String, KitDefinition> savedKits) {
         return reloadFrom(profileJson, kitJson, savedKits, Map.of());
     }
 
+    /**
+     * Full merge step including bot templates. Templates are validated against
+     * the merged profile and kit map, which is why this method builds a base
+     * registry first.
+     */
     public synchronized TuningRegistry reloadFrom(Map<String, String> profileJson,
                                                    Map<String, String> kitJson,
                                                    Map<String, KitDefinition> savedKits,
@@ -150,6 +186,14 @@ public final class TuningLoader {
         return registry;
     }
 
+    /**
+     * Writes a captured kit and installs it into the active registry
+     * immediately. A datapack kit with the same id stays authoritative; the
+     * file is still written so a later reload can use it once the pack is gone.
+     *
+     * @return true when the kit was installed into the live registry, false
+     *         when an active datapack kit shadows it
+     */
     public synchronized boolean saveKit(KitDefinition kit) throws IOException {
         Objects.requireNonNull(kit, "kit");
         if (savedKitStore == null) {
@@ -169,6 +213,7 @@ public final class TuningLoader {
         return savedKitStore != null && savedKitStore.exists(id);
     }
 
+    /** Directory used by {@code save_kit}, or {@code null} when no store is configured. */
     public Path savedKitDirectory() {
         return savedKitStore == null ? null : savedKitStore.directory();
     }
@@ -193,6 +238,11 @@ public final class TuningLoader {
         }
     }
 
+    /**
+     * Restores the last good template only while both of its refs still
+     * resolve. A dangling template would let the spawn command report success
+     * and then fail at spawn time, which is worse than dropping it here.
+     */
     private void keepPreviousBot(String id,
                                  Map<String, BotDefinition> next,
                                  TuningRegistry base,

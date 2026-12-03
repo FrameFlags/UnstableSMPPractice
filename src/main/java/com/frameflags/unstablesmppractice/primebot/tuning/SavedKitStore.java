@@ -24,6 +24,14 @@ import java.util.stream.Stream;
 
 /**
  * Persistent store for kits captured with {@code /pb save_kit}.
+ *
+ * <p>Files live under {@code config/primebot/kits/<id>.json} and use the same
+ * schema as datapack kits, so {@code /reload} can hand them back to
+ * {@link KitParser}. Saved kits load after the code built-ins but before the
+ * datapack overlay: a datapack kit with the same id always wins.
+ *
+ * <p>A broken saved file is skipped with a warning. It must never prevent the
+ * server from starting or replace an unrelated kit.
  */
 public final class SavedKitStore {
 
@@ -47,6 +55,10 @@ public final class SavedKitStore {
         return directory;
     }
 
+    /**
+     * Reads every valid kit file. Ordering is by filename so a reload is
+     * deterministic and a duplicate id cannot depend on directory order.
+     */
     public Map<String, KitDefinition> load() {
         if (!Files.isDirectory(directory)) {
             return Map.of();
@@ -82,6 +94,10 @@ public final class SavedKitStore {
         return out;
     }
 
+    /**
+     * Writes atomically so a crash mid-save cannot leave a truncated kit that
+     * the next reload would silently drop.
+     */
     public void save(KitDefinition kit) throws IOException {
         Objects.requireNonNull(kit, "kit");
         Path target = fileFor(kit.id()).orElseThrow(() ->
@@ -110,6 +126,11 @@ public final class SavedKitStore {
         return Optional.of(directory.resolve(id + ".json"));
     }
 
+    /**
+     * Lowercase slug with runs of unsupported characters collapsed to one
+     * underscore. Only {@code [a-z0-9_-]} survives, which keeps the id safe as
+     * a filename and inside the datapack id grammar.
+     */
     public static String slugify(String name) {
         if (name == null) {
             return "";

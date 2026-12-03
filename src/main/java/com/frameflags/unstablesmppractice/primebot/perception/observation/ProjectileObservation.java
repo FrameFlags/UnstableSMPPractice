@@ -1,11 +1,11 @@
 package com.frameflags.unstablesmppractice.primebot.perception.observation;
 
 import net.minecraft.util.math.Vec3d;
-
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Immutable snapshot of an observed projectile in flight.
+ * Computes trajectory, intercept probability, and impact time relative to the bot.
  */
 public record ProjectileObservation(
     EntityObservation base,

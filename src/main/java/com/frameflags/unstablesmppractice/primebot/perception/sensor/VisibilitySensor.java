@@ -31,6 +31,9 @@ public final class VisibilitySensor {
         this.maxVisualDistance = maxVisualDistance;
     }
 
+    /**
+     * Determines visibility of target from bot, utilizing per-tick raycast caching.
+     */
     public VisibilityStatus checkVisibility(World world, PrimeBotPlayerEntity bot, Entity target, long currentTick) {
         if (world == null || bot == null || target == null || !target.isAlive()) {
             return VisibilityStatus.INVALID;
@@ -45,16 +48,19 @@ public final class VisibilitySensor {
             return VisibilityStatus.VISIBLE;
         }
 
+        // Range check
         double distSq = DistanceMath.squaredDistance3D(entity.getEyePos(), target.getEyePos());
         if (distSq > maxVisualDistance * maxVisualDistance) {
             return VisibilityStatus.OUT_OF_RANGE;
         }
 
+        // Cache lookup
         CachedVisibility cached = cache.get(target.getId());
         if (cached != null && cached.tick() == currentTick) {
             return cached.status();
         }
 
+        // Raycast evaluation
         boolean canSee = RaycastUtil.canSeeEntity(world, entity, target);
         VisibilityStatus status = canSee ? VisibilityStatus.VISIBLE : VisibilityStatus.OCCLUDED;
 
@@ -62,6 +68,9 @@ public final class VisibilitySensor {
         return status;
     }
 
+    /**
+     * Clears cache entries older than the current tick.
+     */
     public void purgeOldCache(long currentTick) {
         cache.values().removeIf(c -> currentTick - c.tick() > 2);
     }

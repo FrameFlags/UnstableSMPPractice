@@ -4,6 +4,10 @@ import net.minecraft.util.math.Vec3d;
 
 /**
  * High-performance, zero-allocation 3D constant-velocity Kalman Filter.
+ *
+ * <p>Decomposes into three independent, decoupled 1D Kalman filters (X, Y, Z).
+ * Incorporates continuous-time process noise, measurement covariance,
+ * teleport/discontinuity detection, and strict numerical safety bounds (NaN/Infinity protection).
  */
 public final class KalmanFilter3D implements StateEstimator {
 
@@ -18,6 +22,7 @@ public final class KalmanFilter3D implements StateEstimator {
     private final double q;
     private final double r;
 
+    // Filter 1D inner state per axis
     private static final class AxisFilter {
         double p;
         double v;
@@ -38,8 +43,11 @@ public final class KalmanFilter3D implements StateEstimator {
             double dt3 = dt2 * dt;
             double dt4 = dt3 * dt;
 
+            // State extrapolation
             this.p = this.p + this.v * dt;
+            // v remains constant in constant-velocity model
 
+            // Covariance extrapolation: P = F * P * F^T + Q
             double new_pp = p_pp + dt * (p_pv + p_pv) + dt2 * p_vv + 0.25 * q * dt4;
             double new_pv = p_pv + dt * p_vv + 0.5 * q * dt3;
             double new_vv = p_vv + q * dt2;
@@ -52,17 +60,22 @@ public final class KalmanFilter3D implements StateEstimator {
         void update(double z, double r) {
             double measurement = sanitize(z, this.p);
 
+            // Innovation (measurement residual)
             double y = measurement - this.p;
 
+            // Innovation covariance
             double s = this.p_pp + r;
             if (s < 1e-9) s = 1e-9;
 
+            // Optimal Kalman gain
             double kp = this.p_pp / s;
             double kv = this.p_pv / s;
 
+            // Updated state estimate
             this.p = this.p + kp * y;
             this.v = clampVel(this.v + kv * y);
 
+            // Updated covariance estimate: P = (I - K*H) * P
             double updated_pp = (1.0 - kp) * this.p_pp;
             double updated_pv = (1.0 - kp) * this.p_pv;
             double updated_vv = this.p_vv - kv * this.p_pv;
@@ -135,11 +148,14 @@ public final class KalmanFilter3D implements StateEstimator {
 
         Vec3d predictedPos = new Vec3d(xFilter.p, yFilter.p, zFilter.p);
 
+        // Discontinuity / teleportation guard
         if (discontinuityDetector.isDiscontinuous(predictedPos, measuredPosition)) {
+            // Discontinuity detected: reset filter to clear spurious momentum
             reset(measuredPosition, Vec3d.ZERO, tick);
             return;
         }
 
+        // Calculate tick elapsed
         double dt = (lastTick > 0 && tick > lastTick) ? (double) (tick - lastTick) : 1.0;
         predict(dt);
 

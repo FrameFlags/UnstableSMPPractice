@@ -205,7 +205,7 @@ public final class ScenarioRunner {
                 abort("spawned '" + spec.name() + "' without an entity");
                 return;
             }
-            entity.getAttributeInstance(EntityAttributes.MAX_HEALTH).setBaseValue(spec.health());
+            entity.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(spec.health());
             entity.setHealth((float) spec.health());
             entity.getHungerManager().setFoodLevel(20);
             entity.getHungerManager().setSaturationLevel(20.0f);

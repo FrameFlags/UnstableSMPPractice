@@ -7,7 +7,8 @@ import com.frameflags.unstablesmppractice.primebot.perception.spatial.Visibility
 import java.util.UUID;
 
 /**
- * Immutable snapshot of any observed entity.
+ * Immutable snapshot of any observed entity (player, mob, item, vehicle, etc.).
+ * Contains kinematic, geometric, and visibility metrics computed relative to the bot.
  */
 public record EntityObservation(
     int entityId,
@@ -33,6 +34,7 @@ public record EntityObservation(
     long lastSeenTick
 ) {
     public EntityObservation {
+        // Defensive non-null fallbacks
         pos = pos == null ? Vec3d.ZERO : pos;
         rawVelocity = rawVelocity == null ? Vec3d.ZERO : rawVelocity;
         estimatedVelocity = estimatedVelocity == null ? rawVelocity : estimatedVelocity;

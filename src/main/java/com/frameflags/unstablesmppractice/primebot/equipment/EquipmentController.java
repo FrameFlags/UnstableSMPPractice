@@ -1,12 +1,12 @@
 package com.frameflags.unstablesmppractice.primebot.equipment;
 
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.Hand;
+
 import com.frameflags.unstablesmppractice.primebot.actuation.PrimeBotActuator;
 import com.frameflags.unstablesmppractice.primebot.capability.InventorySnapshot;
 import com.frameflags.unstablesmppractice.primebot.decision.DecisionSnapshot;
 import com.frameflags.unstablesmppractice.primebot.decision.GoalType;
-
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Hand;
 
 /**
  * Per-bot bridge between the decision pass and {@link EquipmentSolver}.
@@ -64,7 +64,7 @@ public final class EquipmentController {
         // gliding, or during a mace dive that may start one. On the ground the
         // chest slot is a normal armor upgrade again, so a bot that landed
         // still wearing its dive elytra puts the chestplate back on.
-        boolean keepUtilityWear = self.isGliding() || maceEngaged;
+        boolean keepUtilityWear = self.checkFallFlying() || maceEngaged;
         EquipmentPlan plan = EquipmentSolver.solve(inventory, winner, mainhandLocked, keepUtilityWear);
         lastPlan = plan;
 
