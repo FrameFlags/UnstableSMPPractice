@@ -105,28 +105,11 @@ public record MapProfile(
     }
 
     private static MapProfile defaultFor(FightType type) {
-        return switch (type) {
-            case LAW_FIGHT -> new MapProfile(type, WorldTemplateManager.LAW_FIGHT_SAVE_NAME,
-                    "/assets/unstablesmppractice/worlds/law_fight.zip",
-                    "https://www.mediafire.com/file/cbjbm2lg7ljw0l8/Law_Practice_map.zip/file",
-                    0, 80, -8, 0, 80, 8, true,
-                    "smp", "nethpot", List.of("smp", "nethpot", "diamondpot", "crystal"));
-            case UHC_FIGHT -> new MapProfile(type, "UnstableSMP_UHCFight",
-                    "/assets/unstablesmppractice/worlds/uhc_fight.zip",
-                    "",
-                    0, 100, -8, 0, 100, 8, true,
-                    "uhc", "uhc", List.of("uhc", "diamondpot", "duelist"));
-            case MACE_FIGHT -> new MapProfile(type, "UnstableSMP_MaceFight",
-                    "/assets/unstablesmppractice/worlds/mace_fight.zip",
-                    "",
-                    0, 120, -8, 0, 120, 8, true,
-                    "mace", "mace", List.of("mace", "elytra_mace", "smp"));
-            case ELYTRA_MACE_FIGHT -> new MapProfile(type, "UnstableSMP_ElytraMaceFight",
-                    "/assets/unstablesmppractice/worlds/elytra_mace_fight.zip",
-                    "",
-                    0, 160, -8, 0, 160, 8, true,
-                    "elytra_mace", "elytra_mace", List.of("elytra_mace", "mace"));
-        };
+        return new MapProfile(type, WorldTemplateManager.LAW_FIGHT_SAVE_NAME,
+                "/assets/unstablesmppractice/worlds/law_fight.zip",
+                "https://www.mediafire.com/file/cbjbm2lg7ljw0l8/Law_Practice_map.zip/file",
+                0, 80, -8, 0, 80, 8, true,
+                "smp", "nethpot", List.of("smp", "nethpot", "diamondpot", "crystal"));
     }
 
     private static String getString(JsonObject o, String key) { return getString(o, key, null); }

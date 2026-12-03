@@ -41,10 +41,10 @@ public final class FightTypeScreen extends Screen {
 
         int btnY = startY + FightType.values().length * (rowHeight + 4) + 8;
         this.addDrawableChild(USPButton.primary(listX, btnY, listWidth, 30,
-                Text.literal("NEXT (Select Mode)"),
+                Text.literal("PLAY (Configure)"),
                 button -> {
                     if (this.client != null) {
-                        this.client.setScreen(new FightModeScreen(selected));
+                        this.client.setScreen(new ConfigScreen(selected));
                     }
                 }));
 
