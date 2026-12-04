@@ -2,7 +2,7 @@ package com.frameflags.unstablesmppractice;
 
 /** Practice/fight types available in the mod. */
 public enum FightType {
-    LAW_FIGHT("Law Fight", "Unstable SMP law soldiers - SMP/NethPot practice.", "smp", "nethpot");
+    NETH_POT("NethPot", "Netherite pot PvP - SMP/NethPot practice.", "nethpot", "nethpot");
 
     public final String displayName;
     public final String description;
@@ -19,10 +19,10 @@ public enum FightType {
     }
 
     public static FightType fromId(int id) {
-        return LAW_FIGHT;
+        return NETH_POT;
     }
 
     public String[] allowedKitIds() {
-        return new String[]{"smp", "nethpot", "diamondpot", "crystal"};
+        return new String[]{"nethpot", "smp", "diamondpot", "crystal"};
     }
 }

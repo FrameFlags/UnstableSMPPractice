@@ -10,7 +10,7 @@ import net.minecraft.text.Text;
 
 @Environment(EnvType.CLIENT)
 public final class FightTypeScreen extends Screen {
-    private FightType selected = FightType.LAW_FIGHT;
+    private FightType selected = FightType.NETH_POT;
     private String status = "Select a fight type.";
 
     public FightTypeScreen() {

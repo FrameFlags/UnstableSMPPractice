@@ -62,7 +62,7 @@ public record MapProfile(
 
     public static MapProfile forType(FightType type) {
         if (PROFILES.isEmpty()) load();
-        return PROFILES.getOrDefault(type, defaultFor(type == null ? FightType.LAW_FIGHT : type));
+        return PROFILES.getOrDefault(type, defaultFor(type == null ? FightType.NETH_POT : type));
     }
 
     public static List<String> errors() {
@@ -76,8 +76,8 @@ public record MapProfile(
             if (t.name().equals(norm)) return t;
         }
         // Accept legacy names.
-        if ("LAW_FIGHT".equals(norm) || "LAW".equals(norm)) return FightType.LAW_FIGHT;
-        if ("NULL_FIGHT".equals(norm) || "NULL".equals(norm)) return FightType.LAW_FIGHT; // legacy alias
+        if ("NETH_POT".equals(norm) || "NETH_POT".equals(norm)) return FightType.NETH_POT;
+        if ("NETH_POT".equals(norm) || "NETH_POT".equals(norm)) return FightType.NETH_POT; // legacy alias
         return null;
     }
 
@@ -105,9 +105,9 @@ public record MapProfile(
     }
 
     private static MapProfile defaultFor(FightType type) {
-        return new MapProfile(type, WorldTemplateManager.LAW_FIGHT_SAVE_NAME,
-                "/assets/unstablesmppractice/worlds/law_fight.zip",
-                "https://www.mediafire.com/file/cbjbm2lg7ljw0l8/Law_Practice_map.zip/file",
+        return new MapProfile(type, WorldTemplateManager.NETH_POT_SAVE_NAME,
+                "/assets/unstablesmppractice/worlds/nethpot.zip",
+                "",
                 0, 80, -8, 0, 80, 8, true,
                 "smp", "nethpot", List.of("smp", "nethpot", "diamondpot", "crystal"));
     }

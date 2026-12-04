@@ -128,7 +128,7 @@ public final class PracticeSession {
         String levelName = world.getServer().getSaveProperties().getLevelName();
         if (levelName != null) {
             String lower = levelName.toLowerCase();
-            if (lower.contains("law fight") || lower.contains("null fight")
+            if (lower.contains("neth pot") || lower.contains("nethpot") || lower.contains("unstablesmp_nethpot")
                     || lower.contains("unstablesmp_lawfight") || lower.contains("unstablesmp_nullfight")) {
                 return true;
             }
@@ -136,8 +136,8 @@ public final class PracticeSession {
         try {
             java.nio.file.Path root = world.getServer().getSavePath(WorldSavePath.ROOT);
             String folder = root.getFileName() == null ? "" : root.getFileName().toString().toLowerCase();
-            if (folder.contains("unstablesmp_lawfight") || folder.contains("unstablesmp_nullfight")
-                    || folder.contains("law fight") || folder.contains("null fight")) {
+            if (folder.contains("unstablesmp_nethpot")
+                    || folder.contains("neth pot") || folder.contains("nethpot")) {
                 return true;
             }
         } catch (Exception ignored) {

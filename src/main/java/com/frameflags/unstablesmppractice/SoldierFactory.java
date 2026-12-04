@@ -42,7 +42,7 @@ public final class SoldierFactory {
 
     public static MobEntity spawnSoldier(ServerWorld world, String kind, double x, double y, double z) {
         MobEntity soldier = spawnSoldierBase(world, kind, x, y, z);
-        applyBotLoadout(soldier, kind, FightType.LAW_FIGHT);
+        applyBotLoadout(soldier, kind, FightType.NETH_POT);
         finalizeSoldier(world, soldier, kind);
         return soldier;
     }

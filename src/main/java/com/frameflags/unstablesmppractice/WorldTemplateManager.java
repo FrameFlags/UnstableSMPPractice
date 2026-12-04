@@ -18,7 +18,7 @@ import java.util.zip.ZipInputStream;
 @Environment(EnvType.CLIENT)
 public final class WorldTemplateManager {
     private static final Logger LOGGER = LoggerFactory.getLogger("unstablesmppractice");
-    public static final String LAW_FIGHT_SAVE_NAME = "UnstableSMP_LawFight";
+    public static final String NETH_POT_SAVE_NAME = "UnstableSMP_NethPot";
 
     private WorldTemplateManager() {
     }
@@ -123,8 +123,8 @@ public final class WorldTemplateManager {
         return null;
     }
 
-    public static boolean ensureLawFightWorld() {
-        return ensureFightWorld(FightType.LAW_FIGHT);
+    public static boolean ensureNethPotWorld() {
+        return ensureFightWorld(FightType.NETH_POT);
     }
 
     public static void loadFightWorld(FightType type) {
@@ -136,8 +136,8 @@ public final class WorldTemplateManager {
         });
     }
 
-    public static void loadLawFightWorld() {
-        loadFightWorld(FightType.LAW_FIGHT);
+    public static void loadNethPotWorld() {
+        loadFightWorld(FightType.NETH_POT);
     }
 
     private static void extractResourceZip(String resourcePath, Path destDir) throws IOException {
