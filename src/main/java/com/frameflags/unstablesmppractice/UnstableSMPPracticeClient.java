@@ -21,6 +21,8 @@ public final class UnstableSMPPracticeClient implements net.fabricmc.api.ClientM
     public static FightMode pendingMode = null;
     public static String pendingKit = null;
     public static boolean pendingFight = false;
+    public static int pendingBotCount = 10;
+    public static String pendingArena = "nethpot";
 
     private static final KeyBinding MENU_KEY = new KeyBinding(
             "key.unstablesmppractice.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_P,

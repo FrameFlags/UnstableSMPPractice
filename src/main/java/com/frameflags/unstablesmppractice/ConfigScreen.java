@@ -7,89 +7,115 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
+import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Environment(EnvType.CLIENT)
 public final class ConfigScreen extends Screen {
     private final FightType fightType;
-    private FightMode selectedMode = FightMode.ONE_V_ONE;
-    private String selectedKit = null;
+    private int botCount = 10;
+    private TextFieldWidget botCountField;
+    private String selectedArena = "nethpot";
     private String status = "Configure your battle.";
+    private boolean arenaDropdownOpen = false;
+
+    private static final List<String> ARENAS = new ArrayList<>();
+    static {
+        ARENAS.add("nethpot");
+        ARENAS.add("forest");
+        ARENAS.add("desert");
+        ARENAS.add("nether");
+        ARENAS.add("snow");
+    }
 
     public ConfigScreen(FightType fightType) {
         super(Text.literal("Unstable SMP Practice - Configure"));
         this.fightType = fightType;
-        MapProfile profile = MapProfile.forType(fightType);
-        String def = profile.defaultKitId();
-        if (def != null && PracticeContent.kit(def) != null) {
-            selectedKit = def;
-        } else if (PracticeContent.kits().iterator().hasNext()) {
-            selectedKit = PracticeContent.kits().iterator().next().id();
-        }
     }
 
     @Override
     protected void init() {
         int listWidth = 360;
         int listX = (this.width - listWidth) / 2;
-        int startY = 40;
-        int rowHeight = 22;
+        int y = 50;
 
         // Header
-        this.addDrawableChild(USPButton.secondary(listX, startY - 28, listWidth, 20,
+        this.addDrawableChild(USPButton.secondary(listX, y, listWidth, 20,
                 Text.literal("Fight: " + fightType.displayName), button -> {}));
+        y += 30;
 
-        // Mode selection
-        int modeY = startY;
-        this.addDrawableChild(USPButton.secondary(listX, modeY, listWidth, 16,
-                Text.literal("Mode (bot count):"), button -> {}));
-        int modeIndex = 0;
-        int modeStartY = modeY + 20;
-        for (FightMode mode : FightMode.values()) {
-            final FightMode m = mode;
-            int y = modeStartY + modeIndex * (rowHeight + 2);
-            int[] modeColors = {0xFF55AA55, 0xFFFFAA33, 0xFFFF5555, 0xFFAA55FF};
-            int c = modeColors[Math.min(modeIndex, modeColors.length - 1)];
-            this.addDrawableChild(new USPButton(listX + 10, y, listWidth - 20, rowHeight,
-                    Text.literal(mode.displayName + "  (" + mode.botCount + " bots)"),
-                    button -> {
-                        selectedMode = m;
-                        status = "Mode: " + m.displayName;
-                    }, c));
-            modeIndex++;
+        // Bot count label
+        this.addDrawableChild(USPButton.secondary(listX, y, listWidth, 16,
+                Text.literal("Bot Count:"), button -> {}));
+        y += 20;
+
+        // Bot count text field
+        botCountField = new TextFieldWidget(this.textRenderer, listX + 10, y, listWidth - 20, 20, Text.literal("Bot Count"));
+        botCountField.setText(String.valueOf(botCount));
+        botCountField.setChangedListener(text -> {
+            try {
+                int v = Integer.parseInt(text.trim());
+                if (v >= 1 && v <= 1000) botCount = v;
+            } catch (NumberFormatException ignored) {}
+        });
+        this.addDrawableChild(botCountField);
+        y += 28;
+
+        // Up/Down buttons for bot count
+        this.addDrawableChild(USPButton.secondary(listX + 10, y, 40, 20,
+                Text.literal("▲"), button -> {
+                    botCount = Math.min(1000, botCount + 1);
+                    botCountField.setText(String.valueOf(botCount));
+                }));
+        this.addDrawableChild(USPButton.secondary(listX + 60, y, 40, 20,
+                Text.literal("▼"), button -> {
+                    botCount = Math.max(1, botCount - 1);
+                    botCountField.setText(String.valueOf(botCount));
+                }));
+        y += 30;
+
+        // Arena selection label
+        this.addDrawableChild(USPButton.secondary(listX, y, listWidth, 16,
+                Text.literal("Arena:"), button -> {}));
+        y += 20;
+
+        // Arena selection button (opens dropdown)
+        this.addDrawableChild(new USPButton(listX + 10, y, listWidth - 20, 24,
+                Text.literal(selectedArena),
+                button -> {
+                    arenaDropdownOpen = !arenaDropdownOpen;
+                }, 0xFF55AAFF));
+        y += 32;
+
+        // Arena dropdown options (shown when open)
+        if (arenaDropdownOpen) {
+            int optionY = y;
+            for (String arena : ARENAS) {
+                final String a = arena;
+                this.addDrawableChild(new USPButton(listX + 10, optionY, listWidth - 20, 22,
+                        Text.literal(arena),
+                        button -> {
+                            selectedArena = a;
+                            arenaDropdownOpen = false;
+                            status = "Arena: " + a;
+                        }, 0xFF888888));
+                optionY += 24;
+            }
+            y = optionY + 8;
         }
 
-        // Kit selection
-        int kitStartY = modeStartY + FightMode.values().length * (rowHeight + 2) + 12;
-        this.addDrawableChild(USPButton.secondary(listX, kitStartY, listWidth, 16,
-                Text.literal("Kit:"), button -> {}));
-        int kitIndex = 0;
-        int kitY = kitStartY + 20;
-        MapProfile profile = MapProfile.forType(fightType);
-        List<String> allowed = profile.allowedKitIds();
-        for (KitDefinition kit : PracticeContent.kits()) {
-            if (allowed != null && !allowed.isEmpty() && !allowed.contains(kit.id())) continue;
-            final String kitId = kit.id();
-            int y = kitY + kitIndex * (rowHeight + 2);
-            int[] kitColors = {0xFF55AAFF, 0xFFFFAA33, 0xFFAA55FF, 0xFF55FFAA, 0xFFFF6666, 0xFFCCCCCC};
-            int c = kitColors[kitIndex % kitColors.length];
-            this.addDrawableChild(new USPButton(listX + 10, y, listWidth - 20, rowHeight,
-                    Text.literal(kit.name()),
-                    button -> {
-                        selectedKit = kitId;
-                        status = "Kit: " + kit.name();
-                    }, c));
-            kitIndex++;
-        }
-
-        int btnY = kitY + kitIndex * (rowHeight + 2) + 12;
-        this.addDrawableChild(USPButton.primary(listX, btnY, listWidth, 30,
+        // Play button
+        this.addDrawableChild(USPButton.primary(listX, y, listWidth, 34,
                 Text.literal("PLAY"),
                 button -> startFight()));
 
-        this.addDrawableChild(USPButton.secondary(listX, btnY + 38, listWidth / 2 - 4, 24,
+        y += 42;
+
+        // Back button
+        this.addDrawableChild(USPButton.secondary(listX, y, listWidth / 2 - 4, 24,
                 Text.literal("Back"),
                 button -> {
                     if (this.client != null) {
@@ -97,7 +123,8 @@ public final class ConfigScreen extends Screen {
                     }
                 }));
 
-        this.addDrawableChild(USPButton.secondary(listX + listWidth / 2 + 4, btnY + 38, listWidth / 2 - 4, 24,
+        // Vanilla Worlds button
+        this.addDrawableChild(USPButton.secondary(listX + listWidth / 2 + 4, y, listWidth / 2 - 4, 24,
                 Text.literal("Vanilla Worlds"),
                 button -> {
                     MinecraftClient client = this.client;
@@ -109,38 +136,33 @@ public final class ConfigScreen extends Screen {
     }
 
     private void startFight() {
-        if (selectedKit == null) {
-            status = "Choose a kit first.";
-            return;
-        }
-
         MinecraftClient client = this.client;
-        BattleConfiguration finalConfig = new BattleConfiguration(fightType, selectedMode, selectedKit);
+        if (client == null) return;
 
-        UnstableSMPPracticeClient.pendingFightType = finalConfig.fightType();
-        UnstableSMPPracticeClient.pendingMode = finalConfig.mode();
-        UnstableSMPPracticeClient.pendingKit = finalConfig.kitId();
+        UnstableSMPPracticeClient.pendingFightType = FightType.NETH_POT;
+        UnstableSMPPracticeClient.pendingMode = FightMode.ONE_V_ONE;
+        UnstableSMPPracticeClient.pendingKit = "nethpot";
         UnstableSMPPracticeClient.pendingFight = true;
+        UnstableSMPPracticeClient.pendingBotCount = botCount;
+        UnstableSMPPracticeClient.pendingArena = selectedArena;
 
-        if (client != null && client.world != null) {
+        if (client.world != null) {
             ClientPlayNetworking.send(new PracticeNetworking.StartLevelPayload(
-                    finalConfig.mode().ordinal() + 1,
-                    finalConfig.fightType().ordinal(),
-                    finalConfig.kitId()));
+                    1, FightType.NETH_POT.ordinal(), "nethpot"));
             UnstableSMPPracticeClient.pendingFight = false;
             client.setScreen(null);
         } else {
             status = "Loading fight world...";
             new Thread(() -> {
-                boolean ok = WorldTemplateManager.ensureFightWorld(finalConfig.fightType());
+                boolean ok = WorldTemplateManager.ensureFightWorld(FightType.NETH_POT);
                 if (client != null) {
                     client.execute(() -> {
                         if (ok) {
-                            WorldTemplateManager.loadFightWorld(finalConfig.fightType());
+                            WorldTemplateManager.loadFightWorld(FightType.NETH_POT);
                         } else {
                             UnstableSMPPracticeClient.allowWorldSelect = true;
                             client.setScreen(new SelectWorldScreen(this));
-                            status = "No bundled world for " + finalConfig.fightType().displayName;
+                            status = "No bundled world for NethPot";
                         }
                     });
                 }
